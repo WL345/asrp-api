@@ -74,3 +74,36 @@ def post_data(
     
     except Exception as e:
         return JSONResponse(content={"error": str(e)}, status_code=500)
+
+
+
+
+
+
+########## ************ ########## ************ ########## ************ ########## ************ ########## ************ ########## ************ 
+
+
+@app.get("/view-all")
+def view_all_entries(request: Request, api_key: str = Query(...)):
+    
+    if api_key != "SecurePassword":
+        return JSONRsponse(content={"detail":"Not Found"}})
+    
+    try:
+        # Connect to the database
+        conn = sqlite3.connect(DB_FILE)
+        cursor = conn.cursor()
+
+        # Execute a query to retrieve all rows
+        cursor.execute('SELECT * FROM entries')
+        rows = cursor.fetchall()
+        conn.close()
+
+        # If there are entries, return them; otherwise, return a message
+        if rows:
+            return JSONResponse(content={"entries": rows})
+        else:
+            return JSONResponse(content={"message": "No entries found"}, status_code=404)
+    
+    except Exception as e:
+        return JSONResponse(content={"error": str(e)}, status_code=500)
