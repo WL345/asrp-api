@@ -5,6 +5,30 @@ import json
 app = FastAPI()
 DATA_FILE = "logs.txt"
 
+@app.get("/get-file")
+def view_file():
+    with open("logs.txt", "r") as f:
+        return json.load(f)
+
+@app.get("/")
+def default():
+    return JSONResponse(content={"message": "Success!"})
+
+@app.get("/ia-logs")
+def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
+    results = []
+    with open(DATA_FILE, "r") as f:
+        for line in f:
+            try:
+                entry = json.loads(line)
+                if entry["USERNAME"] == USERNAME and entry["TYPE"] == TYPE:
+                    results.append(entry)
+            except json.JSONDecodeError:
+                print("json.JSONDecodeError")
+                continue
+
+    return JSONResponse(content={"results": results})
+
 @app.post("/ia-logs")
 def post_data(
     USERNAME: str = Form(...),
@@ -27,22 +51,3 @@ def post_data(
         f.write(json.dumps(entry) + "\n")
 
     return JSONResponse(content={"message": "Data added successfully", "data": entry})
-
-@app.get("/")
-def default():
-    return JSONResponse(content={"message": "Success!"})
-
-@app.get("/ia-logs")
-def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
-    results = []
-    with open(DATA_FILE, "r") as f:
-        for line in f:
-            try:
-                entry = json.loads(line)
-                if entry["USERNAME"] == USERNAME and entry["TYPE"] == TYPE:
-                    results.append(entry)
-            except json.JSONDecodeError:
-                print("json.JSONDecodeError")
-                continue
-
-    return JSONResponse(content={"results": results})
