@@ -92,7 +92,7 @@ def view_all_entries(api_key: str = Query(...)):
     
     try:
         # Connect to the database
-        conn = sqlite3.connect(DB_FILE)
+        conn = sqlite3.connect(DATA_FILE)
         cursor = conn.cursor()
 
         # Execute a query to retrieve all rows
