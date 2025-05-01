@@ -84,7 +84,7 @@ def post_data(
 
 
 @app.get("/view-all")
-def view_all_entries(api_key: Optional[str] = Query(None)):
+def view_all_entries(api_key: str = Query(None)):
     
     if api_key != "SecurePassword":
         raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
