@@ -9,6 +9,25 @@ DATA_FILE = "data.db"
 def default():
     return JSONResponse(content={"message": "Update .102a"})
 
+@app.get("/setup")
+def setup():
+    conn = sqlite3.connect("data.db")
+    cursor = conn.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS entries (
+            USERNAME TEXT,
+            TYPE TEXT,
+            CREATION_DATE TEXT,
+            END_DATE TEXT,
+            REASON TEXT,
+            CREATED_BY TEXT
+        )
+    ''')
+    conn.commit()
+    conn.close()
+    return JSONResponse(content={"message": "Table created or already exists."})
+
+
 @app.get("/ia-logs")
 def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
     try:
