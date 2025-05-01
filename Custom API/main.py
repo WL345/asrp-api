@@ -6,14 +6,14 @@ app = FastAPI()
 DATA_FILE = "logs.txt"
 
 
-@app.get("/file-json")
-def file_json():
+@app.get("/file-data")
+def file_data():
     try:
-        with open("logs.txt", "r") as f:
-            data = json.load(f)
-            return JSONResponse(content=data)
+        with open("data.json", "r") as f:
+            content = f.read()
+        return PlainTextResponse(content)
     except Exception as e:
-        return JSONResponse(content={"error": str(e)}, status_code=500)
+        return PlainTextResponse(f"Error reading file: {str(e)}", status_code=500)
 
 
 @app.get("/")
