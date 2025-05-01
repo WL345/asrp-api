@@ -7,7 +7,7 @@ DATA_FILE = "data.db"
 
 @app.get("/")
 def default():
-    return JSONResponse(content={"message": "Update .102a"})
+    return JSONResponse(content={"message": "Update .103a"})
 
 @app.get("/setup")
 def setup():
