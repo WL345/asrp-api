@@ -5,7 +5,7 @@ import json
 app = FastAPI()
 DATA_FILE = "logs.txt"
 
-@app.post("/ia_logs")
+@app.post("/ia-logs")
 def post_data(
     USERNAME: str = Form(...),
     TYPE: str = Form(...),
