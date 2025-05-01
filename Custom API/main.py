@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Form, Query
+dfrom fastapi import FastAPI, Form, Query
 from fastapi.responses import JSONResponse
 import json, sqlite3
 
@@ -31,7 +31,7 @@ def setup():
 @app.get("/ia-logs")
 def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
     try:
-        conn = sqlite3.connect(DB_FILE)
+        conn = sqlite3.connect(DATA_FILE)
         cursor = conn.cursor()
 
         cursor.execute('''
@@ -59,7 +59,7 @@ def post_data(
     CREATED_BY: str = Form(...)
     ):
     try:
-        conn = sqlite3.connect(DB_FILE)
+        conn = sqlite3.connect(DATA_FILE)
         cursor = conn.cursor()
 
         cursor.execute('''
