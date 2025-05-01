@@ -18,7 +18,7 @@ def file_data():
 
 @app.get("/")
 def default():
-    return JSONResponse(content={"message": "Success!"})
+    return JSONResponse(content={"message": "Update .1a"})
 
 @app.get("/ia-logs")
 def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
