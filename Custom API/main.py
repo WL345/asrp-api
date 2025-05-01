@@ -7,7 +7,7 @@ DATA_FILE = "data.db"
 
 @app.get("/")
 def default():
-    return JSONResponse(content={"message": "Update .103a"})
+    return JSONResponse(content={"message": "Success!"})
 
 @app.get("/setup")
 def setup():
@@ -84,10 +84,10 @@ def post_data(
 
 
 @app.get("/view-all")
-def view_all_entries(api_key: str = Query(...)):
+def view_all_entries(api_key: Optional[str] = Query(None)):
     
     if api_key != "SecurePassword":
-        return JSONRsponse(content={"detail":"Not Found"})
+        raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
     
     try:
         # Connect to the database
