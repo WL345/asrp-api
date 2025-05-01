@@ -9,7 +9,7 @@ DATA_FILE = "logs.txt"
 @app.get("/file-data")
 def file_data():
     try:
-        with open("data.json", "r") as f:
+        with open("logs.txt", "r") as f:
             content = f.read()
         return PlainTextResponse(content)
     except Exception as e:
