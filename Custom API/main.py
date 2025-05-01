@@ -9,6 +9,10 @@ DATA_FILE = "logs.txt"
 def default():
     return JSONResponse(content={"message": "Success!"})
 
+@app.get("/test")
+def testin():
+    return JSONResponse(content={"message": "Revieved"})
+
 @app.get("/ia_logs")
 def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
     results = []
