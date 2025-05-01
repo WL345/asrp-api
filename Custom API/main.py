@@ -1,4 +1,4 @@
-dfrom fastapi import FastAPI, Form, Query
+from fastapi import FastAPI, Form, Query
 from fastapi.responses import JSONResponse
 import json, sqlite3
 
