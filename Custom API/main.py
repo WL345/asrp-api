@@ -12,7 +12,7 @@ def default():
 @app.get("/log-data")
 def view_file():
     with open("logs.txt", "r") as f:
-        return json.load(f)
+        return JSONRsponse(content={"message": f})
 
 @app.get("/ia-logs")
 def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
