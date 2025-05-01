@@ -8,12 +8,13 @@ DATA_FILE = "logs.txt"
 @app.get("/")
 def default():
     return JSONResponse(content={"message": "Success!"})
+    
+@app.get("/log-data")
+def view_file():
+    with open("logs.txt", "r") as f:
+        return json.load(f)
 
-@app.get("/test")
-def testin():
-    return JSONResponse(content={"message": "Revieved"})
-
-@app.get("/ia_logs")
+@app.get("/ia-logs")
 def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
     results = []
     with open(DATA_FILE, "r") as f:
