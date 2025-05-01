@@ -84,7 +84,7 @@ def post_data(
 
 
 @app.get("/view-all")
-def view_all_entries(request: Request, api_key: str = Query(...)):
+def view_all_entries(api_key: str = Query(...)):
     
     if api_key != "SecurePassword":
         return JSONRsponse(content={"detail":"Not Found"})
