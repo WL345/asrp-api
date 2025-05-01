@@ -2,4 +2,3 @@ fastapi
 fastapi.responses
 python-multipart
 uvicorn
-typing
