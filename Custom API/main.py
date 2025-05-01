@@ -1,7 +1,6 @@
 from fastapi import FastAPI, Form, Query
 from fastapi.responses import JSONResponse
 import json
-import os
 
 app = FastAPI()
 DATA_FILE = "logs.txt"
@@ -9,22 +8,6 @@ DATA_FILE = "logs.txt"
 @app.get("/")
 def default():
     return JSONResponse(content={"message": "Success!"})
-    
-@app.get("/log-data")
-def view_file():
-    file_path = "logs.txt"
-
-    if not os.path.exists(file_path):
-        raise HTTPException(status_code=404, detail="File not found")
-
-    try:
-        with open(file_path, "r") as f:
-            data = json.load(f)
-        return data
-    except json.JSONDecodeError:
-        raise HTTPException(status_code=500, detail="File is not valid JSON")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Unexpected error: {str(e)}")
 
 @app.get("/ia-logs")
 def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
