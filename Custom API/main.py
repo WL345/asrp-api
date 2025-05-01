@@ -87,7 +87,7 @@ def post_data(
 def view_all_entries(request: Request, api_key: str = Query(...)):
     
     if api_key != "SecurePassword":
-        return JSONRsponse(content={"detail":"Not Found"}})
+        return JSONRsponse(content={"detail":"Not Found"})
     
     try:
         # Connect to the database
