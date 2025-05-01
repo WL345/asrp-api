@@ -9,11 +9,16 @@ DATA_FILE = "logs.txt"
 @app.get("/file-data")
 def file_data():
     try:
-        with open("logs.txt", "r") as f:
+        with open("data.json", "r") as f:
             content = f.read()
+        print("File read successfully")
         return PlainTextResponse(content)
+    except FileNotFoundError:
+        print("File not found")
+        return PlainTextResponse("File not found.", status_code=404)
     except Exception as e:
-        return PlainTextResponse(f"Error reading file: {str(e)}", status_code=500)
+        print(f"Unhandled error: {str(e)}")
+        return PlainTextResponse(f"Error: {str(e)}", status_code=500)
 
 
 @app.get("/")
