@@ -10,6 +10,9 @@ CORRECT_API_KEY = "SecurePassword"
 def default():
     return JSONResponse(content={"message": "Success!"})
 
+@app.post("/"):
+def default_():
+    return JSONResponse(content={"message": "Posted!"})
 
 @app.get("/ia-logs")
 def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
