@@ -9,7 +9,7 @@ ALLOWED_API_KEY = "SecurePassword"
 
 @app.get("/")
 def default():
-    return JSONResponse(content={"message": "Success!"})
+    return JSONResponse(content={"message": "Success!."})
 
 
 @app.get("/ia-logs")
