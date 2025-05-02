@@ -1,1 +1,2 @@
 {}
+## Must have an opening & closing bracket to work, otherwise "{"detail":"Error loading data: Expecting value: line 2 column 1 (char 1)"}" error
