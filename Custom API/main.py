@@ -103,7 +103,8 @@ def setup(api_key: str = Query(...)):
             CREATION_DATE TEXT,
             END_DATE TEXT,
             REASON TEXT,
-            CREATED_BY TEXT
+            CREATED_BY TEXT,
+            STRIKE_NUM TEXT
         )
     ''')
     conn.commit()
