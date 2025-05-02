@@ -10,10 +10,6 @@ CORRECT_API_KEY = "SecurePassword"
 def default():
     return JSONResponse(content={"message": "Success!"})
 
-@app.post("/")
-def default_(USERNAME: str = Query(...)):
-    return JSONResponse(content={"message": "Posted!", "input": USERNAME})
-
 @app.get("/ia-logs")
 def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
     try:
@@ -38,13 +34,13 @@ def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
 
 @app.post("/ia-logs")
 def post_data(
-        USERNAME: str = Form(...),
-        TYPE: str = Form(...),
-        CREATION_DATE: str = Form(...),
-        END_DATE: str = Form(...),
-        REASON: str = Form(...),
-        CREATED_BY: str = Form(...),
-        STRIKE_NUM: str = Form(...)
+        USERNAME: str,
+        TYPE: str,
+        CREATION_DATE: str,
+        END_DATE: str,
+        REASON: str,
+        CREATED_BY: str,
+        STRIKE_NUM: str
 ):
     try:
         conn = sqlite3.connect(DATA_FILE)
