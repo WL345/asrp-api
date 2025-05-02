@@ -25,7 +25,7 @@ def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
         conn.close()
 
         if rows:
-            return rows, {"message": "Success!"}
+            return rows, {"message": "Success!"}, {"Length": len(rows)}
         else:
             return JSONResponse(content={"message": "No matching entries found"}, status_code=404)
 
