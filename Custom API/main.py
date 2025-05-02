@@ -11,7 +11,7 @@ def default():
     return JSONResponse(content={"message": "Success!"})
 
 @app.post("/")
-def default_(USERNAME: str = Form(...)):
+def default_(USERNAME: str = Query(...)):
     return JSONResponse(content={"message": "Posted!", "input": USERNAME})
 
 @app.get("/ia-logs")
