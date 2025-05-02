@@ -2,7 +2,7 @@
   "entries": [
     [
       "wl345",
-      "warning",
+      "Warning",
       "2025-05-01",
       "2025-06-01",
       "abcdefghijklmnopqrstuvwxyz",
@@ -10,7 +10,7 @@
     ],
     [
       "wl345",
-      "warning",
+      "Warning",
       "2025-05-01",
       "2025-06-01",
       "abcdefghijklmnopqrstuvwxyz",
@@ -18,11 +18,20 @@
     ],
     [
       "wl345",
-      "termination",
+      "Termination",
       "2025-05-01",
       "2025-06-01",
       "abcdefghijklmnopqrstuvwxyz",
       "bobsquads215"
+    ],
+    [
+      "wl345",
+      "Strike",
+      "2025-05-01",
+      "2025-06-01",
+      "adwas",
+      "bobsquads215",
+      "1"
     ]
   ]
 }
