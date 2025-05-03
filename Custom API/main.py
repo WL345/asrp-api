@@ -40,7 +40,7 @@ def post_data(
         END_DATE: str = Body(...),
         REASON: str = Body(...),
         CREATED_BY: str = Body(...),
-        STRIKE_NUM: str = Body(...)
+        STRIKE_NUM: int = Body(...)
 ):
     try:
         conn = sqlite3.connect(DATA_FILE)
@@ -134,7 +134,7 @@ def setup(api_key: str = Query(...)):
             END_DATE TEXT,
             REASON TEXT,
             CREATED_BY TEXT,
-            STRIKE_NUM TEXT
+            STRIKE_NUM INTEGER
         )
     ''')
     conn.commit()
