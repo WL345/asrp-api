@@ -37,13 +37,13 @@ def get_ia_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
 
 @app.post("/ia-logs")
 def post_ia_data(
-        USERNAME: str = Form(...),
-        TYPE: str = Form(...),
-        CREATION_DATE: str = Form(...),
-        END_DATE: str = Form(...),
-        REASON: str = Form(...),
-        CREATED_BY: str = Form(...),
-        STRIKE_NUM: int = Form(...)
+        USERNAME: str = Body(...),
+        TYPE: str = Body(...),
+        CREATION_DATE: str = Body(...),
+        END_DATE: str = Body(...),
+        REASON: str = Body(...),
+        CREATED_BY: str = Body(...),
+        STRIKE_NUM: int = Body(...)
 ):
     try:
         conn = sqlite3.connect(IA_DATA_FILE)
@@ -171,11 +171,11 @@ def create_training_log(USERNAME: str = Query(...)):
 
 @app.post("/training-logs/edit")
 def edit_training_log(
-    USERNAME: str = Form(...),
-    HAS_TICKET_TM: Optional[str] = Form(None),
-    HAS_FAILED_TM: Optional[str] = Form(None),
-    HAS_TICKET_TDM: Optional[str] = Form(None),
-    HAS_FAILED_TDM: Optional[str] = Form(None)
+    USERNAME: str = Body(...),
+    HAS_TICKET_TM: Optional[str] = Body(None),
+    HAS_FAILED_TM: Optional[str] = Body(None),
+    HAS_TICKET_TDM: Optional[str] = Body(None),
+    HAS_FAILED_TDM: Optional[str] = Body(None)
 ):
     conn = sqlite3.connect(TRAINING_DATA_FILE)
     cursor = conn.cursor()
