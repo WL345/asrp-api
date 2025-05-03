@@ -36,13 +36,13 @@ def get_ia_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
 
 @app.post("/ia-logs")
 def post_ia_data(
-        USERNAME: str = Form(...),
-        TYPE: str = Form(...),
-        CREATION_DATE: str = Form(...),
-        END_DATE: str = Form(...),
-        REASON: str = Form(...),
-        CREATED_BY: str = Form(...),
-        STRIKE_NUM: int = Form(...)
+        USERNAME: str = Body(...),
+        TYPE: str = Body(...),
+        CREATION_DATE: str = Body(...),
+        END_DATE: str = Body(...),
+        REASON: str = Body(...),
+        CREATED_BY: str = Body(...),
+        STRIKE_NUM: int = Body(...)
 ):
     try:
         conn = sqlite3.connect(IA_DATA_FILE)
@@ -97,11 +97,11 @@ def get_tm_data(USERNAME: str = Query(...)):
 
 @app.post("/training-logs")
 def post_training_data(
-        USERNAME: str = Form(...),
-        HAS_TICKET_TM: str = Form(...),
-        HAS_FAILED_TM: str = Form(...),
-        HAS_TICKET_TDM: str = Form(...),
-        HAS_FAILED_TDM: str = Form(...)
+        USERNAME: str = Body(...),
+        HAS_TICKET_TM: str = Body(...),
+        HAS_FAILED_TM: str = Body(...),
+        HAS_TICKET_TDM: str = Body(...),
+        HAS_FAILED_TDM: str = Body(...)
 ):
 
     try:
