@@ -62,6 +62,21 @@ def post_ia_data(
     except Exception as e:
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
+@app.get("/ia-logs/delete")  # Delete a log based on a user
+def delete_training_log(USERNAME: str = Query(...), api_key: str = Query(...)):
+
+    if api_key != CORRECT_API_KEY:
+        raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
+
+    conn = sqlite3.connect(IA_DATA_FILE)
+    cursor = conn.cursor()
+
+    cursor.execute("DELETE FROM entries WHERE USERNAME = ?", (USERNAME,))
+    conn.commit()
+    conn.close()
+
+    return JSONResponse(content={"message": "Entry deleted."}, status_code=200)
+    
 @app.get("/ia-logs/download")
 def download_ia(api_key: str = Query(...)):
 
