@@ -141,7 +141,7 @@ def setup(api_key: str = Query(...)):
 
 
     try:
-        with open("saved_logs.txt", "r") as f:
+        with open("saved_ia_logs.txt", "r") as f:
             data = json.load(f)
 
         for row in data.get("entries", []):
