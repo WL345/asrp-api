@@ -43,7 +43,7 @@ def post_ia_data(
         END_DATE: str = Body(...),
         REASON: str = Body(...),
         CREATED_BY: str = Body(...),
-        STRIKE_NUM: int = Body(...)
+        STRIKE_NUM: Optional[int] = Body(None)
 ):
     try:
         conn = sqlite3.connect(IA_DATA_FILE)
