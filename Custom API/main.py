@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Form, Query, Body, HTTPException
 from fastapi.responses import JSONResponse, FileResponse
+from typing import Optional
 import json, sqlite3
 
 app = FastAPI()
@@ -98,10 +99,10 @@ def get_tm_data(USERNAME: str = Query(...)):
 @app.post("/training-logs")
 def post_training_data(
         USERNAME: str = Body(...),
-        HAS_TICKET_TM: str = Body(...),
-        HAS_FAILED_TM: str = Body(...),
-        HAS_TICKET_TDM: str = Body(...),
-        HAS_FAILED_TDM: str = Body(...)
+        HAS_TICKET_TM: Optional[str] = Body(None),
+        HAS_FAILED_TM: Optional[str] = Body(None),
+        HAS_TICKET_TDM: Optional[str] = Body(None),
+        HAS_FAILED_TDM: Optional[str] = Body(None)
 ):
 
     try:
