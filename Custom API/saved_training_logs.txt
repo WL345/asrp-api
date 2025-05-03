@@ -1,0 +1,18 @@
+{
+  "entries": [
+    [
+      "wl345",
+      "True",
+      "False",
+      "False",
+      "False"
+    ],
+    [
+      "lilshortie83",
+      "True",
+      "False",
+      "True",
+      "True"
+    ]
+  ]
+}
