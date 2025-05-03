@@ -1,6 +1,5 @@
 from fastapi import FastAPI, Form, Query, Body, HTTPException
 from fastapi.responses import JSONResponse, FileResponse
-from typing import Optional
 import json, sqlite3
 
 app = FastAPI()
