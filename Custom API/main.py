@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Form, Query, HTTPException
+from fastapi import FastAPI, Form, Query, Body, HTTPException
 from fastapi.responses import JSONResponse, FileResponse
 import json, sqlite3
 
@@ -34,13 +34,13 @@ def get_data(USERNAME: str = Query(...), TYPE: str = Query(...)):
 
 @app.post("/ia-logs")
 def post_data(
-        USERNAME: str,
-        TYPE: str,
-        CREATION_DATE: str,
-        END_DATE: str,
-        REASON: str,
-        CREATED_BY: str,
-        STRIKE_NUM: str
+        USERNAME: str = Body(...),
+        TYPE: str = Body(...),
+        CREATION_DATE: str = Body(...),
+        END_DATE: str = Body(...),
+        REASON: str = Body(...),
+        CREATED_BY: str = Body(...),
+        STRIKE_NUM: str = Body(...)
 ):
     try:
         conn = sqlite3.connect(DATA_FILE)
