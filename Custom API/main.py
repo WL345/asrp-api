@@ -1,0 +1,488 @@
+from fastapi import FastAPI, Form, Query, Body, HTTPException
+from fastapi.responses import JSONResponse, FileResponse
+from typing import Optional
+from apscheduler.schedulers.background import BackgroundScheduler
+from datetime import datetime, timedelta
+import json, sqlite3, time
+
+
+app = FastAPI()
+IA_DATA_FILE = "ia_data.db"
+TRAINING_DATA_FILE = "training_data.db"
+CORRECT_API_KEY = "SecurePassword"
+
+
+@app.get("/")
+def default():
+    return JSONResponse(content={"message": "Success!"})
+
+
+### *** ### *** ### *** ### ***
+
+@app.get("/ia-logs")
+def get_ia_data(
+        USERNAME: Optional[str] = Query(...),
+        TYPE: Optional[str] = Query(...),
+        MESSAGE_ID: Optional[str] = Query(None)):
+    try:
+        conn = sqlite3.connect(IA_DATA_FILE)
+        cursor = conn.cursor()
+
+        if USERNAME and TYPE:
+            cursor.execute('''
+                SELECT * FROM entries WHERE USERNAME = ? AND TYPE = ?
+            ''', (USERNAME, TYPE))
+
+        elif MESSAGE_ID:
+            cursor.execute('''
+                SELECT * FROM entries WHERE MESSAGE_ID = ?
+                ''', MESSAGE_ID)
+
+        rows = cursor.fetchall()
+        conn.close()
+
+        if rows:
+            return rows, {"message": "Success!"}, {"Length": len(rows)}
+        else:
+            return JSONResponse(content={"message": "No matching entries found"}, status_code=404)
+
+    except Exception as e:
+        return JSONResponse(content={"error": str(e)}, status_code=500)
+
+
+@app.post("/ia-logs")
+def post_ia_data(
+        USERNAME: str = Body(...),
+        TYPE: str = Body(...),
+        CREATION_DATE: str = Body(...),
+        END_DATE: str = Body(...),
+        REASON: str = Body(...),
+        CREATED_BY: str = Body(...),
+        STRIKE_NUM: Optional[int] = Body(None),
+        MESSAGE_ID: str = Body(...)
+):
+    try:
+        conn = sqlite3.connect(IA_DATA_FILE)
+        cursor = conn.cursor()
+
+        cursor.execute('''
+            INSERT INTO entries (USERNAME, TYPE, CREATION_DATE, END_DATE, REASON, CREATED_BY, STRIKE_NUM, MESSAGE_ID)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (USERNAME, TYPE, CREATION_DATE, END_DATE, REASON, CREATED_BY, STRIKE_NUM, MESSAGE_ID))
+
+        conn.commit()
+        conn.close()
+
+        return JSONResponse(content={"message": "Data added successfully"})
+
+    except Exception as e:
+        return JSONResponse(content={"error": str(e)}, status_code=500)
+
+
+
+@app.get("/ia-logs/delete")  # Delete a log based on a user
+def delete_ia_log(USERNAME: str = Query(...), api_key: str = Query(...)):
+    if api_key != CORRECT_API_KEY:
+        raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
+
+    conn = sqlite3.connect(IA_DATA_FILE)
+    cursor = conn.cursor()
+
+    cursor.execute("DELETE FROM entries WHERE USERNAME = ?", (USERNAME,))
+    conn.commit()
+    conn.close()
+
+    return JSONResponse(content={"message": "Entry deleted."}, status_code=200)
+
+
+@app.get("/ia-logs/download")
+def download_ia(api_key: str = Query(...)):
+    if api_key != CORRECT_API_KEY:
+        raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
+
+    return FileResponse(
+        path=IA_DATA_FILE,
+        media_type='application/octet-stream',
+        filename=IA_DATA_FILE
+    )
+
+
+@app.get("/ia-logs/setup")
+def setup_ia(api_key: str = Query(...)):
+    if api_key != CORRECT_API_KEY:
+        raise HTTPException(status_code=403, detail="Invalid API key")
+
+    conn = sqlite3.connect(IA_DATA_FILE)
+    cursor = conn.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS entries (
+            USERNAME TEXT,
+            TYPE TEXT,
+            CREATION_DATE TEXT,
+            END_DATE TEXT,
+            REASON TEXT,
+            CREATED_BY TEXT,
+            STRIKE_NUM INTEGER,
+            MESSAGE_ID TEXT
+        )
+    ''')
+    conn.commit()
+
+    try:
+        with open("saved_ia_logs.txt", "r") as f:
+            data = json.load(f)
+
+        for row in data.get("entries", []):
+            if len(row) == 8:
+                cursor.execute('''
+                    INSERT INTO entries (USERNAME, TYPE, CREATION_DATE, END_DATE, REASON, CREATED_BY, STRIKE_NUM, MESSAGE_ID)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ''', tuple(row))
+
+        conn.commit()
+        conn.close()
+        return JSONResponse(content={"message": "Database initialized and data imported.", "data": data})
+    except Exception as e:
+        conn.close()
+        raise HTTPException(status_code=500, detail=f"Error loading data: {str(e)}")
+
+
+### *** ### *** ### *** ### ***
+
+
+@app.get("/training-logs")  # Get info based on user
+def get_tm_data(USERNAME: str = Query(...)):
+    try:
+        conn = sqlite3.connect(TRAINING_DATA_FILE)
+        cursor = conn.cursor()
+
+        cursor.execute('''
+                SELECT * FROM entries WHERE USERNAME = ?
+            ''', (USERNAME,))
+        row = cursor.fetchone()
+        conn.close()
+
+        if row:
+            return {
+                "USERNAME": row[0],
+                "HAS_TICKET_TM": row[1],
+                "HAS_FAILED_TM": row[2],
+                "HAS_TICKET_TDM": row[3],
+                "HAS_FAILED_TDM": row[4]
+            }
+        else:
+            return {
+                "USERNAME": USERNAME,
+                "HAS_TICKET_TM": False,
+                "HAS_FAILED_TM": False,
+                "HAS_TICKET_TDM": False,
+                "HAS_FAILED_TDM": False
+            }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Internal error: {str(e)}")
+
+
+@app.get("/training-logs/create")  # Create a log for a user
+def create_training_log(USERNAME: str = Query(...)):
+    conn = sqlite3.connect(TRAINING_DATA_FILE)
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT 1 FROM entries WHERE USERNAME = ?", (USERNAME,))
+    if cursor.fetchone():
+        conn.close()
+        return JSONResponse(content={"message": "Already exists"}, status_code=400)
+
+    cursor.execute('''
+        INSERT INTO entries (USERNAME, HAS_TICKET_TM, HAS_FAILED_TM, HAS_TICKET_TDM, HAS_FAILED_TDM)
+        VALUES (?, ?, ?, ?, ?)
+    ''', (USERNAME, "False", "False", "False", "False"))
+
+    conn.commit()
+    conn.close()
+    return JSONResponse(content={"message": "Entry created successfully"})
+
+
+@app.post("/training-logs/edit")
+def edit_training_log(
+        USERNAME: str = Body(...),
+        HAS_TICKET_TM: Optional[str] = Body(None),
+        HAS_FAILED_TM: Optional[str] = Body(None),
+        HAS_TICKET_TDM: Optional[str] = Body(None),
+        HAS_FAILED_TDM: Optional[str] = Body(None)
+):
+    conn = sqlite3.connect(TRAINING_DATA_FILE)
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM entries WHERE USERNAME = ?", (USERNAME,))
+    if not cursor.fetchone():
+        conn.close()
+        raise HTTPException(status_code=404, detail="Username not found")
+
+    updates = []
+    values = []
+
+    if HAS_TICKET_TM is not None:
+        updates.append("HAS_TICKET_TM = ?")
+        values.append(HAS_TICKET_TM)
+    if HAS_FAILED_TM is not None:
+        updates.append("HAS_FAILED_TM = ?")
+        values.append(HAS_FAILED_TM)
+    if HAS_TICKET_TDM is not None:
+        updates.append("HAS_TICKET_TDM = ?")
+        values.append(HAS_TICKET_TDM)
+    if HAS_FAILED_TDM is not None:
+        updates.append("HAS_FAILED_TDM = ?")
+        values.append(HAS_FAILED_TDM)
+
+    if updates:
+        sql = f"UPDATE entries SET {', '.join(updates)} WHERE USERNAME = ?"
+        values.append(USERNAME)
+        cursor.execute(sql, tuple(values))
+        conn.commit()
+
+    conn.close()
+    return JSONResponse(content={"message": "Entry updated successfully"})
+
+
+@app.get("/training-logs/delete")  # Delete a log based on a user
+def delete_training_log(USERNAME: str = Query(...)):
+    conn = sqlite3.connect(TRAINING_DATA_FILE)
+    cursor = conn.cursor()
+
+    cursor.execute("DELETE FROM entries WHERE USERNAME = ?", (USERNAME,))
+    conn.commit()
+    conn.close()
+
+    return JSONResponse(content={"message": "Entry deleted."}, status_code=200)
+
+
+@app.get("/training-logs/download")
+def download_training(api_key: str = Query(...)):
+    if api_key != CORRECT_API_KEY:
+        raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
+
+    return FileResponse(
+        path=TRAINING_DATA_FILE,
+        media_type='application/octet-stream',
+        filename=TRAINING_DATA_FILE
+    )
+
+
+@app.get("/training-logs/setup")
+def setup_training(api_key: str = Query(...)):
+    if api_key != CORRECT_API_KEY:
+        raise HTTPException(status_code=403, detail="Invalid API key")
+
+    conn = sqlite3.connect(TRAINING_DATA_FILE)
+    cursor = conn.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS entries (
+            USERNAME TEXT,
+            HAS_TICKET_TM TEXT,
+            HAS_FAILED_TM TEXT,
+            HAS_TICKET_TDM TEXT,
+            HAS_FAILED_TDM TEXT
+        )
+    ''')
+    conn.commit()
+
+    try:
+        with open("saved_ia_logs.txt", "r") as f:
+            data = json.load(f)
+
+        for row in data.get("entries", []):
+            if len(row) == 6:
+                cursor.execute('''
+                    INSERT INTO entries (USERNAME, HAS_TICKET_TM, HAS_FAILED_TM, HAS_TICKET_TDM, HAS_FAILED_TDM)
+                    VALUES (?, ?, ?, ?, ?)
+                ''', tuple(row))
+
+        conn.commit()
+        conn.close()
+        return JSONResponse(content={"message": "Database initialized and data imported.", "data": data})
+    except Exception as e:
+        conn.close()
+        raise HTTPException(status_code=500, detail=f"Error loading data: {str(e)}")
+
+
+########## ************ ########## ************ ########## ************ ########## ************ ########## ************ ########## ************
+####                                                       DANGER                                                                          ####
+########## ************ ########## ************ ########## ************ ########## ************ ########## ************ ########## ************
+
+@app.get("/view-all-ia")
+def view_all_ia(api_key: str = Query(...)):
+    if api_key != CORRECT_API_KEY:
+        raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
+
+    try:
+        # Connect to the database
+        conn = sqlite3.connect(IA_DATA_FILE)
+        cursor = conn.cursor()
+
+        # Execute a query to retrieve all rows
+        cursor.execute('SELECT * FROM entries')
+        rows = cursor.fetchall()
+        conn.close()
+
+        # If there are entries, return them; otherwise, return a message
+        if rows:
+            return JSONResponse(content={"entries": rows})
+        else:
+            return JSONResponse(content={"message": "No entries found"}, status_code=404)
+
+    except Exception as e:
+        return JSONResponse(content={"error": str(e)}, status_code=500)
+
+
+@app.get("/delete-all-ia")
+def delete_all_ia(api_key: str = Query(...)):
+    if api_key != "qwe1234":
+        raise HTTPException(status_code=403, detail="Invalid API key")
+
+    try:
+        conn = sqlite3.connect(IA_DATA_FILE)
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM entries")
+        conn.commit()
+        conn.close()
+        return {"message": "All entries deleted successfully."}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+@app.get("/view-all-training")
+def view_all_training(api_key: str = Query(...)):
+    if api_key != CORRECT_API_KEY:
+        raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
+
+    try:
+        # Connect to the database
+        conn = sqlite3.connect(TRAINING_DATA_FILE)
+        cursor = conn.cursor()
+
+        # Execute a query to retrieve all rows
+        cursor.execute('SELECT * FROM entries')
+        rows = cursor.fetchall()
+        conn.close()
+
+        # If there are entries, return them; otherwise, return a message
+        if rows:
+            return JSONResponse(content={"entries": rows})
+        else:
+            return JSONResponse(content={"message": "No entries found"}, status_code=404)
+
+    except Exception as e:
+        return JSONResponse(content={"error": str(e)}, status_code=500)
+
+
+@app.get("/delete-all-training")
+def delete_all_training(api_key: str = Query(...)):
+    if api_key != "qwe1234":
+        raise HTTPException(status_code=403, detail="Invalid API key")
+
+    try:
+        conn = sqlite3.connect(TRAINING_DATA_FILE)
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM entries")
+        conn.commit()
+        conn.close()
+        return {"message": "All entries deleted successfully."}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+@app.get("/view-all-reminders")
+def view_all_reminders(api_key: str = Query(...)):
+    if api_key != CORRECT_API_KEY:
+        raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
+
+    user_jobs = []
+    for job in scheduler.get_jobs():
+        unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
+        user_jobs.append({
+            "job_id": job.id,
+            "next_run_time": f"<t:{unix_ts}:R>" if unix_ts else None,
+            "reminder": job.args[1]
+        })
+
+    if not user_jobs:
+        raise HTTPException(status_code=404, detail="No entries found")
+
+    return {"reminders": user_jobs}
+
+
+########## ************ ########## ************ ########## ************ ########## ************
+#                                           TESTING                                           #
+
+scheduler = BackgroundScheduler()
+scheduler.start()
+
+
+@app.post("/reminder/add")
+def add_reminder(
+        user_id: int = Body(...),
+        reminder: str = Body(...),
+        timestamp: str = Body(...)
+):
+    delay_seconds = get_remindme_duration(timestamp)
+    if delay_seconds == "ValueError":
+        raise HTTPException(status_code=422, detail="Unable to parse duration")
+
+    trigger_time = datetime.now() + timedelta(seconds=delay_seconds)
+    unix_ts = int(trigger_time.timestamp())
+    job_id = f"reminder_{user_id}_{unix_ts}"
+
+    scheduler.add_job(
+        trigger_reminder,
+        'date',
+        run_date=trigger_time,
+        args=[user_id, reminder],
+        id=job_id,
+        replace_existing=True
+    )
+
+    return {
+        "message": "Reminder scheduled",
+        "trigger_time": f"<t:{unix_ts}:R>"
+    }
+
+@app.get("/reminders")
+def view_reminders(user_id: int = Query(...)):
+    user_jobs = []
+    for job in scheduler.get_jobs():
+        if job.id.startswith(f"reminder_{user_id}_"):
+            unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
+            user_jobs.append({
+                "job_id": job.id,
+                "next_run_time": f"<t:{unix_ts}:R>" if unix_ts else None,
+                "reminder": job.args[1]
+            })
+
+    if not user_jobs:
+        raise HTTPException(status_code=404, detail="No reminders found for this user.")
+
+    return {"reminders": user_jobs}
+
+
+
+
+def trigger_reminder(user_id: int, reminder: str):
+    print(f"reminder triggerd - {user_id}, {reminder}")
+
+def get_remindme_duration(input_str):
+    if len(input_str) < 2:
+        return "ValueError"
+
+    value = int(input_str[:-1])
+
+    if input_str.lower().endswith("s"):
+        return value
+    elif input_str.lower().endswith("m"):
+        return value * 60
+    elif input_str.lower().endswith("h"):
+        return value * 3600
+    elif input_str.lower().endswith("d"):
+        return value * 86400
+    else:
+        return "ValueError"
