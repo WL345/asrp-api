@@ -402,7 +402,7 @@ def view_all_reminders(api_key: str = Query(...)):
         unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
         user_jobs.append({
             "job_id": job.id,
-            "next_run_time": f"<t:{unix_ts}:R>" if unix_ts else None,
+            "next_run_time": f"{unix_ts}" if unix_ts else None,
             "reminder": job.args[1]
         })
 
@@ -444,7 +444,7 @@ def add_reminder(
 
     return {
         "message": "Reminder scheduled",
-        "trigger_time": f"<t:{unix_ts}:R>",
+        "trigger_time": f"{unix_ts}",
         "job_id": job_id
     }
 
@@ -456,7 +456,7 @@ def view_reminders(user_id: int = Query(...)):
             unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
             user_jobs.append({
                 "job_id": job.id,
-                "next_run_time": f"<t:{unix_ts}:R>" if unix_ts else None,
+                "next_run_time": f"{unix_ts}" if unix_ts else None,
                 "reminder": job.args[1]
             })
 
