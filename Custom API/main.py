@@ -431,7 +431,7 @@ def add_reminder(
 
     trigger_time = datetime.now() + timedelta(seconds=delay_seconds)
     unix_ts = int(trigger_time.timestamp())
-    job_id = f"reminder_{user_id}_{unix_ts}"
+    job_id = f"{user_id}_{unix_ts}"
 
     scheduler.add_job(
         trigger_reminder,
@@ -444,14 +444,15 @@ def add_reminder(
 
     return {
         "message": "Reminder scheduled",
-        "trigger_time": f"<t:{unix_ts}:R>"
+        "trigger_time": f"<t:{unix_ts}:R>",
+        "job_id": job_id
     }
 
 @app.get("/reminders")
 def view_reminders(user_id: int = Query(...)):
     user_jobs = []
     for job in scheduler.get_jobs():
-        if job.id.startswith(f"reminder_{user_id}_"):
+        if job.id.startswith(f"{user_id}_"):
             unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
             user_jobs.append({
                 "job_id": job.id,
