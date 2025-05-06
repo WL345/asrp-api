@@ -425,7 +425,6 @@ def add_reminder(
         timestamp = Body(...)
 ):
     delay_seconds = get_remindme_duration(timestamp)
-    print(delay_seconds)
     if delay_seconds == "ValueError":
         raise HTTPException(status_code=422, detail="Unable to parse duration")
 
@@ -528,7 +527,7 @@ def get_remindme_duration(input_str):
     value = input_str[:-1]
     try:
         int(value)
-    except (ValueError, TypeError) as e:
+    except Exception as e:
         return "ValueError"
 
 
