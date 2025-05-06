@@ -521,23 +521,19 @@ def trigger_reminder(user_id: int, reminder: str):
     print(f"reminder triggerd - {user_id}, {reminder}")
 
 def get_remindme_duration(input_str):
-    if len(input_str) < 2:
+    if not input_str[:-1].isdigit():
         return "ValueError"
 
-    value = input_str[:-1]
-    try:
-        int(value)
-    except Exception as e:
-        return "ValueError"
+    value = int(input_str[:-1])
+    unit = input_str[-1].lower()
 
-
-    if input_str.lower().endswith("s"):
+    if unit == "s":
         return value
-    elif input_str.lower().endswith("m"):
+    elif unit == "m":
         return value * 60
-    elif input_str.lower().endswith("h"):
+    elif unit == "h":
         return value * 3600
-    elif input_str.lower().endswith("d"):
+    elif unit == "d":
         return value * 86400
     else:
         return "ValueError"
