@@ -424,6 +424,7 @@ def add_reminder(
         reminder = Body(...),
         timestamp = Body(...)
 ):
+    print("Found! railways a fucking liar")
     delay_seconds = get_remindme_duration(timestamp)
     if delay_seconds == "ValueError":
         raise HTTPException(status_code=422, detail="Unable to parse duration")
