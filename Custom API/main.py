@@ -96,6 +96,49 @@ def post_ia_data(
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
 
+@app.get("/ia-logs/list")
+def list_ia_logs(USERNAME: str = Query(...)):
+    # Initialize counters for each type
+    warnings = strikes = suspensions = demotions = terminations = blacklists = retirements = 0
+
+    conn = sqlite3.connect(IA_DATA_FILE)
+    cursor = conn.cursor()
+
+    # Query all logs for the specified USERNAME
+    cursor.execute("SELECT TYPE FROM entries WHERE USERNAME = ?", (USERNAME,))
+    rows = cursor.fetchall()
+    conn.close()
+
+    # Count each type
+    for row in rows:
+        log_type = row[0].lower()
+        if log_type == "warning":
+            warnings += 1
+        elif log_type == "strike":
+            strikes += 1
+        elif log_type == "suspension":
+            suspensions += 1
+        elif log_type == "demotion":
+            demotions += 1
+        elif log_type == "termination":
+            terminations += 1
+        elif log_type == "blacklist":
+            blacklists += 1
+        elif log_type == "retirement":
+            retirements += 1
+
+    return {
+        "USERNAME": USERNAME,
+        "warnings": warnings,
+        "strikes": strikes,
+        "suspensions": suspensions,
+        "demotions": demotions,
+        "terminations": terminations,
+        "blacklists": blacklists,
+        "retirements": retirements
+    }
+
+
 @app.get("/ia-logs/delete")  # Delete a log based on a user
 def delete_ia_log(USERNAME: str = Query(...), api_key: str = Query(...)):
     if api_key != CORRECT_API_KEY:
@@ -110,7 +153,6 @@ def delete_ia_log(USERNAME: str = Query(...), api_key: str = Query(...)):
 
     return JSONResponse(content={"message": "Entry deleted."}, status_code=200)
 
-
 @app.get("/ia-logs/download")
 def download_ia(api_key: str = Query(...)):
     if api_key != CORRECT_API_KEY:
@@ -121,7 +163,6 @@ def download_ia(api_key: str = Query(...)):
         media_type='application/octet-stream',
         filename=IA_DATA_FILE
     )
-
 
 @app.get("/ia-logs/setup")
 def setup_ia(api_key: str = Query(...)):
@@ -198,7 +239,6 @@ def get_tm_data(USERNAME: str = Query(...)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Internal error: {str(e)}")
 
-
 @app.get("/training-logs/create")  # Create a log for a user
 def create_training_log(USERNAME: str = Query(...)):
     conn = sqlite3.connect(TRAINING_DATA_FILE)
@@ -217,7 +257,6 @@ def create_training_log(USERNAME: str = Query(...)):
     conn.commit()
     conn.close()
     return JSONResponse(content={"message": "Entry created successfully"})
-
 
 @app.post("/training-logs/edit")
 def edit_training_log(
@@ -260,7 +299,6 @@ def edit_training_log(
     conn.close()
     return JSONResponse(content={"message": "Entry updated successfully"})
 
-
 @app.get("/training-logs/delete")  # Delete a log based on a user
 def delete_training_log(USERNAME: str = Query(...)):
     conn = sqlite3.connect(TRAINING_DATA_FILE)
@@ -272,7 +310,6 @@ def delete_training_log(USERNAME: str = Query(...)):
 
     return JSONResponse(content={"message": "Entry deleted."}, status_code=200)
 
-
 @app.get("/training-logs/download")
 def download_training(api_key: str = Query(...)):
     if api_key != CORRECT_API_KEY:
@@ -283,7 +320,6 @@ def download_training(api_key: str = Query(...)):
         media_type='application/octet-stream',
         filename=TRAINING_DATA_FILE
     )
-
 
 @app.get("/training-logs/setup")
 def setup_training(api_key: str = Query(...)):
@@ -339,7 +375,6 @@ def view_reminders(user_id: int = Query(...)):
         raise HTTPException(status_code=404, detail="No reminders found for this user.")
 
     return {"reminders": user_jobs}
-
 
 @app.post("/reminders/add")
 def add_reminder(
@@ -413,7 +448,6 @@ def edit_reminder(
 
     unix_ts = int(trigger_time.timestamp())
     return JSONResponse(content={"message": "Reminder edited", "new_trigger_time": f"<t:{unix_ts}:R>", "new_reminder": reminder})
-
 
 @app.get("/reminders/delete")
 def delete_reminder(job_id = Query(...)):
