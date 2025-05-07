@@ -499,7 +499,7 @@ def edit_reminder(
     )
 
     unix_ts = int(trigger_time.timestamp())
-    return {"message": "Reminder edited", "new_trigger_time": f"<t:{unix_ts}:R>"}
+    return JSONResponse(content={"message": "Reminder edited", "new_trigger_time": f"<t:{unix_ts}:R>", "new_reminder": reminder})
 
 
 @app.get("/reminders")
