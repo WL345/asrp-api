@@ -451,7 +451,7 @@ def add_reminder(
 
 
 @app.get("/reminders/delete")
-def delete_reminder(job_id: str = Query(...)):
+def delete_reminder(job_id: = Query(...)):
     try:
         scheduler.remove_job(job_id)
         return {"message": "Reminder deleted"}
@@ -461,7 +461,7 @@ def delete_reminder(job_id: str = Query(...)):
 @app.post("/reminders/edit")
 def edit_reminder(
     user_id: int = Body(...),
-    job_id: str = Body(...),
+    job_id = Body(...),
     reminder: Optional[str] = Body(None),
     timestamp: Optional[str] = Body(None)
 ):
