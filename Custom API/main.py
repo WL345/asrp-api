@@ -468,6 +468,7 @@ def edit_reminder(
     found_job = None
     job_id = str
     for job in scheduler.get_jobs():
+        print(type(job_id), type(job.id), job_id, job.id)
         if job.id == job_id:
             found_job = job
             break
