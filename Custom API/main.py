@@ -451,7 +451,7 @@ def add_reminder(
 
 
 @app.get("/reminders/delete")
-def delete_reminder(job_id: = Query(...)):
+def delete_reminder(job_id = Query(...)):
     try:
         scheduler.remove_job(job_id)
         return {"message": "Reminder deleted"}
