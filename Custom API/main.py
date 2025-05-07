@@ -7,9 +7,32 @@ import json, sqlite3, time
 
 
 app = FastAPI()
+scheduler = BackgroundScheduler()
+scheduler.start()
 IA_DATA_FILE = "ia_data.db"
 TRAINING_DATA_FILE = "training_data.db"
 CORRECT_API_KEY = "SecurePassword"
+
+def trigger_reminder(user_id: int, reminder: str):
+    print(f"reminder triggerd - {user_id}, {reminder}")
+
+def get_remindme_duration(input_str):
+    if not input_str[:-1].isdigit():
+        return "ValueError"
+
+    value = int(input_str[:-1])
+    unit = input_str[-1].lower()
+
+    if unit == "s":
+        return value
+    elif unit == "m":
+        return value * 60
+    elif unit == "h":
+        return value * 3600
+    elif unit == "d":
+        return value * 86400
+    else:
+        return "ValueError"
 
 
 @app.get("/")
@@ -17,7 +40,7 @@ def default():
     return JSONResponse(content={"message": "Success!"})
 
 
-### *** ### *** ### *** ### ***
+### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### ***
 
 @app.get("/ia-logs")
 def get_ia_data(
@@ -146,7 +169,7 @@ def setup_ia(api_key: str = Query(...)):
         raise HTTPException(status_code=500, detail=f"Error loading data: {str(e)}")
 
 
-### *** ### *** ### *** ### ***
+### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### ***
 
 
 @app.get("/training-logs")  # Get info based on user
@@ -304,6 +327,108 @@ def setup_training(api_key: str = Query(...)):
         conn.close()
         raise HTTPException(status_code=500, detail=f"Error loading data: {str(e)}")
 
+### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### ***
+
+@app.get("/reminders")
+def view_reminders(user_id: int = Query(...)):
+    user_jobs = []
+    for job in scheduler.get_jobs():
+        if job.args[0] == user_id:
+            unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
+            user_jobs.append({
+                "job_id": job.id,
+                "next_run_time": f"{unix_ts}" if unix_ts else None,
+                "reminder": job.args[1]
+            })
+
+    if not user_jobs:
+        raise HTTPException(status_code=404, detail="No reminders found for this user.")
+
+    return {"reminders": user_jobs}
+
+
+@app.post("/reminders/add")
+def add_reminder(
+        user_id: int = Body(...),
+        reminder = Body(...),
+        timestamp = Body(...)
+):
+    delay_seconds = get_remindme_duration(timestamp)
+    if delay_seconds == "ValueError":
+        raise HTTPException(status_code=422, detail="Unable to parse duration")
+
+    trigger_time = datetime.now() + timedelta(seconds=delay_seconds)
+    unix_ts = int(trigger_time.timestamp())
+    job_id = f"{unix_ts * 2}"
+
+    scheduler.add_job(
+        trigger_reminder,
+        'date',
+        run_date=trigger_time,
+        args=[user_id, reminder],
+        id=job_id,
+        replace_existing=False
+    )
+
+    return {
+        "message": "Reminder scheduled",
+        "trigger_time": f"{unix_ts}",
+        "job_id": job_id,
+        "user_id": user_id
+    }
+
+@app.post("/reminders/edit")
+def edit_reminder(
+    user_id: int = Body(...),
+    job_id = Body(...),
+    reminder: Optional[str] = Body(None),
+    timestamp: Optional[str] = Body(None)
+):
+    found_job = None
+    job_id = str(job_id)
+    for job in scheduler.get_jobs():
+        if job.id == job_id:
+            found_job = job
+            break
+
+    if not found_job or found_job.args[0] != user_id:
+        return JSONResponse(content={"message": "Reminder not found"}, status_code=404)
+
+    if reminder is None and timestamp is None:
+        return JSONResponse(content={"message": "Unable to detect edits"}, status_code=422)
+
+    if reminder is None:
+        reminder = found_job.args[1]
+    if timestamp is None:
+        trigger_time = found_job.next_run_time
+    else:
+        delay_seconds = get_remindme_duration(timestamp)
+        if delay_seconds == "ValueError":
+            return JSONResponse(content={"message": "Unable to parse duration"}, status_code=422)
+        trigger_time = datetime.now() + timedelta(seconds=delay_seconds)
+
+    scheduler.remove_job(job_id)
+    scheduler.add_job(
+        trigger_reminder,
+        'date',
+        run_date=trigger_time,
+        args=[user_id, reminder],
+        id=job_id,
+        replace_existing=True
+    )
+
+    unix_ts = int(trigger_time.timestamp())
+    return JSONResponse(content={"message": "Reminder edited", "new_trigger_time": f"<t:{unix_ts}:R>", "new_reminder": reminder})
+
+
+@app.get("/reminders/delete")
+def delete_reminder(job_id = Query(...)):
+    try:
+        scheduler.remove_job(job_id)
+        return {"message": "Reminder deleted"}
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=f"{e}")
+
 
 ########## ************ ########## ************ ########## ************ ########## ************ ########## ************ ########## ************
 ####                                                       DANGER                                                                          ####
@@ -414,129 +539,3 @@ def view_all_reminders(api_key: str = Query(...)):
 
 ########## ************ ########## ************ ########## ************ ########## ************
 #                                           TESTING                                           #
-
-scheduler = BackgroundScheduler()
-scheduler.start()
-
-
-@app.post("/reminders/add")
-def add_reminder(
-        user_id: int = Body(...),
-        reminder = Body(...),
-        timestamp = Body(...)
-):
-    delay_seconds = get_remindme_duration(timestamp)
-    if delay_seconds == "ValueError":
-        raise HTTPException(status_code=422, detail="Unable to parse duration")
-
-    trigger_time = datetime.now() + timedelta(seconds=delay_seconds)
-    unix_ts = int(trigger_time.timestamp())
-    job_id = f"{unix_ts * 2}"
-
-    scheduler.add_job(
-        trigger_reminder,
-        'date',
-        run_date=trigger_time,
-        args=[user_id, reminder],
-        id=job_id,
-        replace_existing=False
-    )
-
-    return {
-        "message": "Reminder scheduled",
-        "trigger_time": f"{unix_ts}",
-        "job_id": job_id,
-        "user_id": user_id
-    }
-
-
-@app.get("/reminders/delete")
-def delete_reminder(job_id = Query(...)):
-    try:
-        scheduler.remove_job(job_id)
-        return {"message": "Reminder deleted"}
-    except Exception as e:
-        raise HTTPException(status_code=404, detail=f"{e}")
-
-@app.post("/reminders/edit")
-def edit_reminder(
-    user_id: int = Body(...),
-    job_id = Body(...),
-    reminder: Optional[str] = Body(None),
-    timestamp: Optional[str] = Body(None)
-):
-    found_job = None
-    job_id = str(job_id)
-    for job in scheduler.get_jobs():
-        if job.id == job_id:
-            found_job = job
-            break
-
-    if not found_job or found_job.args[0] != user_id:
-        return JSONResponse(content={"message": "Reminder not found"}, status_code=404)
-
-    if reminder is None and timestamp is None:
-        return JSONResponse(content={"message": "Unable to detect edits"}, status_code=422)
-
-    if reminder is None:
-        reminder = found_job.args[1]
-    if timestamp is None:
-        trigger_time = found_job.next_run_time
-    else:
-        delay_seconds = get_remindme_duration(timestamp)
-        if delay_seconds == "ValueError":
-            return JSONResponse(content={"message": "Unable to parse duration"}, status_code=422)
-        trigger_time = datetime.now() + timedelta(seconds=delay_seconds)
-
-    scheduler.remove_job(job_id)
-    scheduler.add_job(
-        trigger_reminder,
-        'date',
-        run_date=trigger_time,
-        args=[user_id, reminder],
-        id=job_id,
-        replace_existing=True
-    )
-
-    unix_ts = int(trigger_time.timestamp())
-    return JSONResponse(content={"message": "Reminder edited", "new_trigger_time": f"<t:{unix_ts}:R>", "new_reminder": reminder})
-
-
-@app.get("/reminders")
-def view_reminders(user_id: int = Query(...)):
-    user_jobs = []
-    for job in scheduler.get_jobs():
-        if job.args[0] == user_id:
-            unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
-            user_jobs.append({
-                "job_id": job.id,
-                "next_run_time": f"{unix_ts}" if unix_ts else None,
-                "reminder": job.args[1]
-            })
-
-    if not user_jobs:
-        raise HTTPException(status_code=404, detail="No reminders found for this user.")
-
-    return {"reminders": user_jobs}
-
-
-def trigger_reminder(user_id: int, reminder: str):
-    print(f"reminder triggerd - {user_id}, {reminder}")
-
-def get_remindme_duration(input_str):
-    if not input_str[:-1].isdigit():
-        return "ValueError"
-
-    value = int(input_str[:-1])
-    unit = input_str[-1].lower()
-
-    if unit == "s":
-        return value
-    elif unit == "m":
-        return value * 60
-    elif unit == "h":
-        return value * 3600
-    elif unit == "d":
-        return value * 86400
-    else:
-        return "ValueError"
