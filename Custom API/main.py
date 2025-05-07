@@ -466,7 +466,7 @@ def edit_reminder(
     timestamp: Optional[str] = Body(None)
 ):
     found_job = None
-    type(job_id) = str
+    job_id = str
     for job in scheduler.get_jobs():
         if job.id == job_id:
             found_job = job
