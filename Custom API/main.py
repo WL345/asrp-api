@@ -461,7 +461,7 @@ def delete_reminder(job_id = Query(...)):
 @app.post("/reminders/edit")
 def edit_reminder(
     user_id: int = Body(...),
-    job_id = Body(...),
+    job_id: str = Body(...),
     reminder: Optional[str] = Body(None),
     timestamp: Optional[str] = Body(None)
 ):
