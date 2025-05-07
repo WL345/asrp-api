@@ -79,6 +79,8 @@ def post_ia_data(
         MESSAGE_ID: str = Body(...)
 ):
     try:
+        MESSAGE_ID = int(MESSAGE_ID)
+        
         conn = sqlite3.connect(IA_DATA_FILE)
         cursor = conn.cursor()
 
