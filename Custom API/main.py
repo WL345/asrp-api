@@ -44,9 +44,8 @@ def default():
 
 @app.get("/ia-logs")
 def get_ia_data(
-        USERNAME: Optional[str] = Query(...),
-        TYPE: Optional[str] = Query(...),
-        MESSAGE_ID: Optional[str] = Query(None)):
+        USERNAME: str = Query(...),
+        TYPE: str = Query(...)
     try:
         conn = sqlite3.connect(IA_DATA_FILE)
         cursor = conn.cursor()
@@ -55,11 +54,6 @@ def get_ia_data(
             cursor.execute('''
                 SELECT * FROM entries WHERE USERNAME = ? AND TYPE = ?
             ''', (USERNAME, TYPE))
-
-        elif MESSAGE_ID:
-            cursor.execute('''
-                SELECT * FROM entries WHERE MESSAGE_ID = ?
-                ''', MESSAGE_ID)
 
         rows = cursor.fetchall()
         conn.close()
