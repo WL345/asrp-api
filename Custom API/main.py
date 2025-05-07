@@ -402,7 +402,8 @@ def view_all_reminders(api_key: str = Query(...)):
         user_jobs.append({
             "job_id": job.id,
             "next_run_time": f"{unix_ts}" if unix_ts else None,
-            "reminder": job.args[1]
+            "reminder": job.args[1],
+            "user_id": job.args[0]
         })
 
     if not user_jobs:
@@ -420,7 +421,7 @@ scheduler.start()
 
 @app.post("/reminders/add")
 def add_reminder(
-        user_id: int = Body(...),
+        user_id = Body(...),
         reminder = Body(...),
         timestamp = Body(...)
 ):
@@ -444,7 +445,8 @@ def add_reminder(
     return {
         "message": "Reminder scheduled",
         "trigger_time": f"{unix_ts}",
-        "job_id": job_id
+        "job_id": job_id,
+        "user_id": user_id
     }
 
 
@@ -503,7 +505,7 @@ def edit_reminder(
 def view_reminders(user_id: int = Query(...)):
     user_jobs = []
     for job in scheduler.get_jobs():
-        if job.id.startswith(f"{user_id}_"):
+        if job.args[0] == user_id:
             unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
             user_jobs.append({
                 "job_id": job.id,
