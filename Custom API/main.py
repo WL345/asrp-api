@@ -421,7 +421,7 @@ scheduler.start()
 
 @app.post("/reminders/add")
 def add_reminder(
-        user_id = Body(...),
+        user_id: int = Body(...),
         reminder = Body(...),
         timestamp = Body(...)
 ):
