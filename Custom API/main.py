@@ -461,13 +461,13 @@ def delete_reminder(job_id = Query(...)):
 @app.post("/reminders/edit")
 def edit_reminder(
     user_id: int = Body(...),
-    job_id: str = Body(...),
+    job_id = Body(...),
     reminder: Optional[str] = Body(None),
     timestamp: Optional[str] = Body(None)
 ):
     found_job = None
+    type(job_id) = str
     for job in scheduler.get_jobs():
-        print(type(job.id), job.id, type(job_id), job_id)
         if job.id == job_id:
             found_job = job
             break
