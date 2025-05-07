@@ -462,8 +462,8 @@ def delete_reminder(job_id = Query(...)):
 def edit_reminder(
     user_id: int = Body(...),
     job_id = Body(...),
-    reminder: Optional = Body(None),
-    timestamp: Optional = Body(None)
+    reminder = Body(...),
+    timestamp = Body(...)
 ):
     found_job = None
     for job in scheduler.get_jobs():
