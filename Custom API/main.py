@@ -45,7 +45,7 @@ def default():
 @app.get("/ia-logs")
 def get_ia_data(
         USERNAME: str = Query(...),
-        TYPE: str = Query(...))
+        TYPE: str = Query(...)):
     try:
         conn = sqlite3.connect(IA_DATA_FILE)
         cursor = conn.cursor()
