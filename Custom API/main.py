@@ -471,8 +471,10 @@ def edit_reminder(
             found_job = job
             break
 
-    if not found_job or found_job.args[0] != user_id:
+    if not found_job:
         return JSONResponse(content={"message": "Reminder not found"}, status_code=404)
+    if found_job.args[0] != user_id:
+        return JSONResponse(content={"message": "UserID doesn't match"}, status_code=422)
 
     if reminder is None and timestamp is None:
         return JSONResponse(content={"message": "Unable to detect edits"}, status_code=422)
