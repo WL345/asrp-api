@@ -456,51 +456,59 @@ def edit_reminder(
     reminder: Optional[str] = Body(None),
     timestamp: Optional[str] = Body(None)
 ):
+    if reminder is None and timestamp is None:
+        return JSONResponse(content={"message": "Unable to detect edits"}, status_code=422)
+    
     job_id = str(job_id)
+    
+    # Fetch the current reminder details
     conn = sqlite3.connect(REMINDER_DB_FILE)
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM reminders WHERE job_id = ?", (job_id,))
     row = cursor.fetchone()
-    conn.close()
 
     if not row or row[1] != user_id:
+        conn.close()
         return JSONResponse(content={"message": "Reminder not found"}, status_code=404)
 
-    if reminder is None and timestamp is None:
-        return JSONResponse(content={"message": "Unable to detect edits"}, status_code=422)
+    # Use the current values
+    current_reminder = row[2]
+    current_trigger_time = int(row[3])
 
-    if reminder is None:
-        reminder = row[2]
-    if timestamp is None:
-        trigger_time = datetime.fromtimestamp(int(row[3]))
-    else:
+    # Only update the fields you actually want to change
+    if reminder is not None:
+        current_reminder = reminder
+
+    if timestamp is not None:
         delay_seconds = get_remindme_duration(timestamp)
         if delay_seconds == "ValueError":
+            conn.close()
             return JSONResponse(content={"message": "Unable to parse duration"}, status_code=422)
-        trigger_time = datetime.now() + timedelta(seconds=delay_seconds)
-    unix_ts = int(trigger_time.timestamp())
+        current_trigger_time = int((datetime.now() + timedelta(seconds=delay_seconds)).timestamp())
 
+    # Update the scheduler
     scheduler.remove_job(job_id)
     scheduler.add_job(
         trigger_reminder,
         'date',
-        run_date=trigger_time,
-        args=[user_id, reminder, job_id],
+        run_date=datetime.fromtimestamp(current_trigger_time),
+        args=[user_id, current_reminder, job_id],
         id=job_id
     )
 
-    conn = sqlite3.connect(REMINDER_DB_FILE)
-    cursor = conn.cursor()
+    # Save the updated values back to the database with ONLY NEW VALUES
     cursor.execute('''
-                INSERT OR REPLACE INTO reminders (job_id, user_id, reminder, trigger_time)
-                VALUES (?, ?, ?, ?)
-            ''', (job_id, user_id, reminder, unix_ts))
+                UPDATE reminders
+                SET reminder = ?, trigger_time = ?
+                WHERE job_id = ? AND user_id = ?
+            ''', (current_reminder, current_trigger_time, job_id, user_id))
 
     conn.commit()
     conn.close()
 
     return JSONResponse(
-        content={"message": "Reminder edited", "new_trigger_time": f"<t:{unix_ts}:R>", "new_reminder": reminder})
+        content={"message": "Reminder edited", "new_trigger_time": f"<t:{current_trigger_time}:R>", "new_reminder": current_reminder})
+
 
 @app.get("/reminders/delete")
 def delete_reminder(job_id = Query(...)):
