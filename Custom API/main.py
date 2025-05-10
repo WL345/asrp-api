@@ -24,7 +24,7 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str):
     conn.commit()
     conn.close()
 
-def get_remindme_duration(input_str):
+def get_remindme_duration(str(input_str)):
     if not input_str[:-1].isdigit():
         return "ValueError"
 
