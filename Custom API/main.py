@@ -451,7 +451,7 @@ def add_reminder(
 @app.post("/reminders/edit")
 def edit_reminder(
     user_id: int = Body(...),
-    job_id: str = Body(...),
+    job_id: int = Body(...),
     reminder: Optional[str] = Body(None),
     timestamp: Optional[str] = Body(None)
 ):
