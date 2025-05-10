@@ -412,8 +412,8 @@ def view_reminders(user_id: int = Query(...)):
 @app.post("/reminders/add")
 def add_reminder(
         user_id: int = Body(...),
-        reminder: str = Body(...),
-        timestamp: str = Body(...)
+        reminder = Body(...),
+        timestamp = Body(...)
 ):
     delay_seconds = get_remindme_duration(timestamp)
     if delay_seconds == "ValueError":
