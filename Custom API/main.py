@@ -470,7 +470,7 @@ def edit_reminder(
     if reminder is None:
         reminder = row[2]
     if timestamp is None:
-        trigger_time = datetime.fromisoformat(row[3])
+        trigger_time = datetime.fromtimestamp(int(row[3]))
     else:
         delay_seconds = get_remindme_duration(timestamp)
         if delay_seconds == "ValueError":
