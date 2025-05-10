@@ -400,7 +400,7 @@ def view_reminders(user_id: int = Query(...)):
             unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
             user_jobs.append({
                 "job_id": job.id,
-                "next_run_time": f"{unix_ts}" if unix_ts else None,
+                "trigger_time": f"{unix_ts}" if unix_ts else None,
                 "reminder": job.args[1]
             })
 
