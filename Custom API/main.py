@@ -456,6 +456,7 @@ def edit_reminder(
     reminder: Optional[str] = Body(None),
     timestamp: Optional[str] = Body(None)
 ):
+    job_id = str(job_id)
     conn = sqlite3.connect(REMINDER_DB_FILE)
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM reminders WHERE job_id = ?", (job_id,))
