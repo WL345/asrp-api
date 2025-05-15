@@ -395,22 +395,14 @@ def setup_training(api_key: str = Query(...)):
 @app.get("/reminders")
 def view_reminders(user_id: int = Query(...)):
     user_jobs = []
-
-    # Fetch reminders from the database
-    conn = sqlite3.connect(REMINDER_DB_FILE)
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM reminders WHERE user_id = ?", (user_id,))
-    reminders = cursor.fetchall()
-    conn.close()
-
-    # Format reminders into the list format
-    for row in reminders:
-        unix_ts = int(row[3]) if row[3] else None  # Directly use UNIX timestamp
-        user_jobs.append({
-            "job_id": row[0],
-            "trigger_time": f"<t:{unix_ts}:R>" if unix_ts else None,
-            "reminder": row[2]
-        })
+    for job in scheduler.get_jobs():
+        if int(job.args[0]) == int(user_id):
+            unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
+            user_jobs.append({
+                "job_id": job.id,
+                "trigger_time": f"{unix_ts}" if unix_ts else None,
+                "reminder": job.args[1]
+            })
 
     if not user_jobs:
         raise HTTPException(status_code=404, detail="No reminders found for this user.")
@@ -442,7 +434,7 @@ def add_reminder(
     conn = sqlite3.connect(REMINDER_DB_FILE)
     cursor = conn.cursor()
     cursor.execute('''
-            INSERT OR REPLACE INTO reminders (job_id, user_id, reminder, trigger_time)
+            INSERT INTO reminders (job_id, user_id, reminder, trigger_time)
             VALUES (?, ?, ?, ?)
         ''', (job_id, user_id, reminder, unix_ts))
 
