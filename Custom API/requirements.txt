@@ -3,3 +3,4 @@ fastapi.responses
 python-multipart
 uvicorn
 apscheduler
+requests
