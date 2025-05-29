@@ -23,12 +23,12 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str):
         {
             "name": "reminder",
             "variable": "{reminder}",
-            "value": "testing"
+            "value": reminder
         },
         {
             "name": "dm_user_id",
             "variable": "{dm_user_id}",
-            "value": "995686080030445578"
+            "value": str(user_id)
         }
     ]
 }
