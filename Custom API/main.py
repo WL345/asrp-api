@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse, FileResponse
 from typing import Optional
 from apscheduler.schedulers.background import BackgroundScheduler
 from datetime import datetime, timedelta
-import json, sqlite3, time, os
+import json, sqlite3, time, os, requests
 
 
 app = FastAPI()
@@ -18,6 +18,28 @@ CORRECT_API_KEY = "SecurePassword"
 
 def trigger_reminder(user_id: int, reminder: str, job_id: str):
     print(f"Reminder triggered - userID: {user_id}, jobID: {job_id}, reminder: {reminder}")
+    data = {
+    "variables": [
+        {
+            "name": "reminder",
+            "variable": "{reminder}",
+            "value": "testing"
+        },
+        {
+            "name": "dm_user_id",
+            "variable": "{dm_user_id}",
+            "value": "995686080030445578"
+        }
+    ]
+}
+    headers = {
+    "Authorization": "09e63b05a2d408ea94cf8797940ff95f2e9efd5cab5e16d7e98abdf3132d0243",
+    "Content-Type": "application/json"
+}
+    
+    response = requests.post("https://api.botghost.com/webhook/1377455238784614511/fxkf7u18waww51i3skyfph", json=data, headers=headers)
+    
+    
     conn = sqlite3.connect(REMINDER_DB_FILE)
     cursor = conn.cursor()
     cursor.execute("DELETE FROM reminders WHERE job_id = ?", (job_id,))
