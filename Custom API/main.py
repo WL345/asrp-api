@@ -17,7 +17,6 @@ CORRECT_API_KEY = "SecurePassword"
 
 
 def trigger_reminder(user_id: int, reminder: str, job_id: str):
-    print(f"Reminder triggered - userID: {user_id}, jobID: {job_id}, reminder: {reminder}")
     data = {
     "variables": [
         {
@@ -38,6 +37,8 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str):
 }
     
     response = requests.post("https://api.botghost.com/webhook/1377455238784614511/fxkf7u18waww51i3skyfph", json=data, headers=headers)
+
+    print(f"Reminder triggered - userID: {user_id}, jobID: {job_id}, reminder: {reminder}\nStatus code: {response.status_code}")
     
     
     conn = sqlite3.connect(REMINDER_DB_FILE)
