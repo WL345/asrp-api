@@ -854,6 +854,7 @@ def create_loa(
         reason=Body(...),
         end_date=Body(...)
 ):
+    user_id = str(user_id)
     delay_seconds = seconds_from_now(end_date)
     if delay_seconds == "to short":
         raise HTTPException(status_code=422, detail="End date is less than 3 days")
@@ -895,6 +896,7 @@ def edit_loa(
         user_id: int = Body(...),
         reason: str = Body(...),
 ):
+    user_id = str(user_id)
     conn = sqlite3.connect(LOA_DB_FILE)
     cursor = conn.cursor()
 
@@ -941,6 +943,7 @@ def edit_loa(
 @app.get("/loa/remove")
 def loa_remove(user_id: int = Query(...)):
     try:
+        user_id = str(user_id)
         conn = sqlite3.connect(LOA_DB_FILE)
         cursor = conn.cursor()
 
