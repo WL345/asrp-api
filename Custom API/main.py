@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Form, Query, Body, HTTPException
+    from fastapi import FastAPI, Form, Query, Body, HTTPException
 from fastapi.responses import JSONResponse, FileResponse
 from typing import Optional
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -52,7 +52,8 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
     cursor.execute("DELETE FROM reminders WHERE job_id = ?", (job_id,))
     conn.commit()
     conn.close()
-def trigger_loa(user_id: int, created_date: int):
+    
+def trigger_loa(user_id: int, created_date: int, reason: str):
     data = {
         "variables": [
             {
