@@ -515,7 +515,7 @@ def add_reminder(
     scheduler.add_job(
         trigger_reminder,
         'date',
-        run_date=trigger_reminder,
+        run_date=trigger_time,
         args=[user_id, reminder, job_id, created_time],
         id=job_id
     )
@@ -651,7 +651,7 @@ def setup_reminders(api_key: str = Query(...)):
                 scheduler.add_job(
                     trigger_reminder,
                     'date',
-                    run_date=trigger_reminder,
+                    run_date=trigger_time,
                     args=[user_id, reminder, job_id, created_time],
                     id=job_id
                 )
@@ -825,7 +825,7 @@ def create_loa(
     scheduler.add_job(
         trigger_loa,
         'date',
-        run_date=trigger_loa,
+        run_date=trigger_time,
         args=[user_id, reason, job_id],
         id=job_id
     )
@@ -960,7 +960,7 @@ def setup_loa(api_key: str = Query(...)):
                 scheduler.add_job(
                     trigger_loa,
                     'date',
-                    run_date=trigger_loa,
+                    run_date=trigger_time,
                     args=[user_id, reason, job_id],
                     id=job_id
                 )
