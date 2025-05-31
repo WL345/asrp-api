@@ -5,7 +5,6 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from datetime import datetime, timedelta
 import json, sqlite3, time, os, requests
 
-
 app = FastAPI()
 scheduler = BackgroundScheduler()
 scheduler.start()
@@ -16,36 +15,43 @@ TRAINING_DATA_FILE = "training_data.db"
 CORRECT_API_KEY = "SecurePassword"
 
 
-def trigger_reminder(user_id: int, reminder: str, job_id: str):
+def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int):
     data = {
-    "variables": [
-        {
-            "name": "reminder",
-            "variable": "{reminder}",
-            "value": reminder
-        },
-        {
-            "name": "dm_user_id",
-            "variable": "{dm_user_id}",
-            "value": str(user_id)
-        }
-    ]
-}
+        "variables": [
+            {
+                "name": "reminder",
+                "variable": "{reminder}",
+                "value": reminder
+            },
+            {
+                "name": "created_time",
+                "variable": "{created_time}",
+                "value": created_time
+            },
+            {
+                "name": "dm_user_id",
+                "variable": "{dm_user_id}",
+                "value": str(user_id)
+            }
+        ]
+    }
     headers = {
-    "Authorization": "09e63b05a2d408ea94cf8797940ff95f2e9efd5cab5e16d7e98abdf3132d0243",
-    "Content-Type": "application/json"
-}
-    
-    response = requests.post("https://api.botghost.com/webhook/1377455238784614511/fxkf7u18waww51i3skyfph", json=data, headers=headers)
+        "Authorization": "09e63b05a2d408ea94cf8797940ff95f2e9efd5cab5e16d7e98abdf3132d0243",
+        "Content-Type": "application/json"
+    }
 
-    print(f"Reminder triggered - userID: {user_id}, jobID: {job_id}, reminder: {reminder}\nStatus code: {response.status_code}")
-    
-    
+    response = requests.post("https://api.botghost.com/webhook/1377455238784614511/fxkf7u18waww51i3skyfph", json=data,
+                             headers=headers)
+
+    print(
+        f"Reminder triggered - userID: {user_id}, jobID: {job_id}, reminder: {reminder}\nStatus code: {response.status_code}")
+
     conn = sqlite3.connect(REMINDER_DB_FILE)
     cursor = conn.cursor()
     cursor.execute("DELETE FROM reminders WHERE job_id = ?", (job_id,))
     conn.commit()
     conn.close()
+
 
 def get_remindme_duration(input_str):
     input_str = str(input_str)
@@ -127,6 +133,7 @@ def post_ia_data(
     except Exception as e:
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
+
 @app.post("/ia-logs/edit")
 def edit_ia_log_status(
         MESSAGE_ID: str = Body(...),
@@ -153,6 +160,7 @@ def edit_ia_log_status(
     except Exception as e:
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
+
 @app.get("/ia-logs/delete")  # Delete a log based on a user
 def delete_ia_log(USERNAME: str = Query(...), api_key: str = Query(...)):
     if api_key != CORRECT_API_KEY:
@@ -166,6 +174,7 @@ def delete_ia_log(USERNAME: str = Query(...), api_key: str = Query(...)):
     conn.close()
 
     return JSONResponse(content={"message": "Entry deleted."}, status_code=200)
+
 
 @app.get("/ia-logs/list")
 def list_ia_logs(USERNAME: str = Query(...)):
@@ -209,6 +218,7 @@ def list_ia_logs(USERNAME: str = Query(...)):
         "retirements": retirements
     }
 
+
 @app.get("/ia-logs/download")
 def download_ia(api_key: str = Query(...)):
     if api_key != CORRECT_API_KEY:
@@ -219,6 +229,7 @@ def download_ia(api_key: str = Query(...)):
         media_type='application/octet-stream',
         filename=IA_DATA_FILE
     )
+
 
 @app.get("/ia-logs/setup")
 def setup_ia(api_key: str = Query(...)):
@@ -296,6 +307,7 @@ def get_tm_data(USERNAME: str = Query(...)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Internal error: {str(e)}")
 
+
 @app.get("/training-logs/create")  # Create a log for a user
 def create_training_log(USERNAME: str = Query(...)):
     conn = sqlite3.connect(TRAINING_DATA_FILE)
@@ -314,6 +326,7 @@ def create_training_log(USERNAME: str = Query(...)):
     conn.commit()
     conn.close()
     return JSONResponse(content={"message": "Entry created successfully"})
+
 
 @app.post("/training-logs/edit")
 def edit_training_log(
@@ -356,6 +369,7 @@ def edit_training_log(
     conn.close()
     return JSONResponse(content={"message": "Entry updated successfully"})
 
+
 @app.get("/training-logs/delete")  # Delete a log based on a user
 def delete_training_log(USERNAME: str = Query(...)):
     conn = sqlite3.connect(TRAINING_DATA_FILE)
@@ -367,6 +381,7 @@ def delete_training_log(USERNAME: str = Query(...)):
 
     return JSONResponse(content={"message": "Entry deleted."}, status_code=200)
 
+
 @app.get("/training-logs/download")
 def download_training(api_key: str = Query(...)):
     if api_key != CORRECT_API_KEY:
@@ -377,6 +392,7 @@ def download_training(api_key: str = Query(...)):
         media_type='application/octet-stream',
         filename=TRAINING_DATA_FILE
     )
+
 
 @app.get("/training-logs/setup")
 def setup_training(api_key: str = Query(...)):
@@ -414,6 +430,7 @@ def setup_training(api_key: str = Query(...)):
         conn.close()
         raise HTTPException(status_code=500, detail=f"Error loading data: {str(e)}")
 
+
 ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### ***
 @app.get("/reminders")
 def view_reminders(user_id: int = Query(...)):
@@ -432,11 +449,12 @@ def view_reminders(user_id: int = Query(...)):
 
     return {"reminders": user_jobs}
 
+
 @app.post("/reminders/add")
 def add_reminder(
         user_id: int = Body(...),
-        reminder = Body(...),
-        timestamp = Body(...)
+        reminder=Body(...),
+        timestamp=Body(...)
 ):
     delay_seconds = get_remindme_duration(timestamp)
     if delay_seconds == "ValueError":
@@ -444,13 +462,14 @@ def add_reminder(
 
     trigger_time = datetime.now() + timedelta(seconds=delay_seconds)
     unix_ts = int(trigger_time.timestamp())
+    created_time = unix_ts
     job_id = f"{unix_ts * 2}"
 
     scheduler.add_job(
         trigger_reminder,
         'date',
         run_date=trigger_time,
-        args=[user_id, reminder, job_id],
+        args=[user_id, reminder, job_id, created_time],
         id=job_id
     )
 
@@ -471,18 +490,19 @@ def add_reminder(
         "user_id": user_id
     }
 
+
 @app.post("/reminders/edit")
 def edit_reminder(
-    user_id: int = Body(...),
-    job_id: int = Body(...),
-    reminder: Optional[str] = Body(None),
-    timestamp: Optional[str] = Body(None)
+        user_id: int = Body(...),
+        job_id: int = Body(...),
+        reminder: Optional[str] = Body(None),
+        timestamp: Optional[str] = Body(None)
 ):
     if reminder is None and timestamp is None:
         return JSONResponse(content={"message": "Unable to detect edits"}, status_code=422)
-    
+
     job_id = str(job_id)
-    
+
     # Fetch the current reminder details
     conn = sqlite3.connect(REMINDER_DB_FILE)
     cursor = conn.cursor()
@@ -529,11 +549,12 @@ def edit_reminder(
     conn.close()
 
     return JSONResponse(
-        content={"message": "Reminder edited", "new_trigger_time": f"<t:{current_trigger_time}:R>", "new_reminder": current_reminder})
+        content={"message": "Reminder edited", "new_trigger_time": f"<t:{current_trigger_time}:R>",
+                 "new_reminder": current_reminder})
 
 
 @app.get("/reminders/delete")
-def delete_reminder(job_id = Query(...)):
+def delete_reminder(job_id=Query(...)):
     try:
         scheduler.remove_job(job_id)
         conn = sqlite3.connect(REMINDER_DB_FILE)
@@ -544,6 +565,7 @@ def delete_reminder(job_id = Query(...)):
         return {"message": "Reminder deleted"}
     except Exception as e:
         raise HTTPException(status_code=404, detail=f"{e}")
+
 
 @app.get("/reminders/setup")
 def setup_reminders(api_key: str = Query(...)):
@@ -568,9 +590,11 @@ def setup_reminders(api_key: str = Query(...)):
 
         for row in data.get("reminders", []):
             if len(row) == 4:
-                job_id, user_id, reminder, trigger_time_str = row["job_id"], row["user_id"], row["reminder"], row["trigger_time"]
+                job_id, user_id, reminder, trigger_time_str = row["job_id"], row["user_id"], row["reminder"], row[
+                    "trigger_time"]
                 trigger_time = datetime.fromtimestamp(int(trigger_time_str))
                 unix_ts = int(trigger_time.timestamp())
+                created_time = unix_ts
 
                 cursor.execute('''
                     INSERT INTO reminders (job_id, user_id, reminder, trigger_time)
@@ -581,15 +605,17 @@ def setup_reminders(api_key: str = Query(...)):
                     trigger_reminder,
                     'date',
                     run_date=trigger_time,
-                    args=[user_id, reminder, job_id],
+                    args=[user_id, reminder, job_id, created_time],
                     id=job_id
                 )
 
         conn.commit()
         conn.close()
-        return JSONResponse(content={"message": "Database initialized and data imported to both DB and scheduler.", "data": data})
+        return JSONResponse(
+            content={"message": "Database initialized and data imported to both DB and scheduler.", "data": data})
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error loading data: {str(e)}")
+
 
 @app.get("/reminders/download")
 def download_reminders(api_key: str = Query(...)):
@@ -601,6 +627,8 @@ def download_reminders(api_key: str = Query(...)):
         media_type='application/octet-stream',
         filename=REMINDER_DB_FILE
     )
+
+
 ########## ************ ########## ************ ########## ************ ########## ************ ########## ************ ########## ************
 ####                                                       DANGER                                                                          ####
 ########## ************ ########## ************ ########## ************ ########## ************ ########## ************ ########## ************
@@ -673,7 +701,6 @@ def view_all_training(api_key: str = Query(...)):
 
 @app.get("/delete-all-training")
 def delete_all_training(api_key: str = Query(...)):
-
     if api_key != "qwe1234":
         raise HTTPException(status_code=403, detail="Invalid API key")
 
@@ -686,6 +713,7 @@ def delete_all_training(api_key: str = Query(...)):
         return {"message": "All entries deleted successfully."}
     except Exception as e:
         return {"error": str(e)}
+
 
 @app.get("/view-all-reminders")
 def view_all_reminders(api_key: str = Query(...)):
@@ -707,7 +735,6 @@ def view_all_reminders(api_key: str = Query(...)):
         })
 
     return {"reminders": scheduled_jobs}
-
 
 ########## ************ ########## ************ ########## ************ ########## ************
 ##                                          TESTING                                          ##
