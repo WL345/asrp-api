@@ -53,18 +53,22 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
     conn.commit()
     conn.close()
 
-
 def trigger_loa(user_id: int, created_date: int, reason: str):
     data = {
         "variables": [
+            {
+                "name": "type",
+                "variable": "{type}",
+                "value": "loa started"
+            },
             {
                 "name": "created_date",
                 "variable": "{created_date}",
                 "value": created_date
             },
             {
-                "name": "loa_user_id",
-                "variable": "{loa_user_id}",
+                "name": "dm_user_id",
+                "variable": "{dm_user_id}",
                 "value": str(user_id)
             }
         ]
@@ -86,6 +90,75 @@ def trigger_loa(user_id: int, created_date: int, reason: str):
     conn.commit()
     conn.close()
 
+def trigger_trigger_loa(user_id: str, reason: str, end_date: str):
+    data = {
+        "variables": [
+            {
+                "name": "type",
+                "variable": "{type}",
+                "value": "loa accepted"
+            },
+            {
+                "name": "reason",
+                "variable": "{reason}",
+                "value": reason
+            },
+            {
+                "name": "end_date",
+                "variable": "{end_date}",
+                "value": end_date
+            },
+            {
+                "name": "dm_user_id",
+                "variable": "{dm_user_id}",
+                "value": user_id
+            }
+        ]
+    }
+    headers = {
+        "Authorization": "09e63b05a2d408ea94cf8797940ff95f2e9efd5cab5e16d7e98abdf3132d0243",
+        "Content-Type": "application/json"
+    }
+
+    response = requests.post("https://api.botghost.com/webhook/1377455238784614511/z10z7dlssmmssa4hqfhszs", json=data,
+                             headers=headers)
+
+    delay_seconds = seconds_from_now(end_date)
+    end_time = datetime.now() + timedelta(seconds=delay_seconds)
+    unix_ts = int(end_time.timestamp())
+    job_id = f"{unix_ts * 2}"
+
+    scheduler.add_job(
+        trigger_loa,
+        'date',
+        run_date=end_time,
+        args=[user_id, reason, job_id],
+        id=job_id
+    )
+
+
+def seconds_from_now(date_str):
+    # Parse input date
+    input_date = datetime.strptime(date_str, "%m/%d/%Y")
+    now = datetime.now()
+    now_date = now.date()
+
+    if input_date == now_date:
+        return "Immediate LOA"
+
+    # Calculate time difference
+    delta = input_date - now
+    seconds = int(delta.total_seconds())
+
+
+    # Check bounds: 3 to 30 days
+    if delta < timedelta(days=2):
+        return "to short"
+    if delta > timedelta(days=30):
+        return "to long"
+
+    return seconds
+
 
 def get_remindme_duration(input_str):
     input_str = str(input_str)
@@ -106,23 +179,6 @@ def get_remindme_duration(input_str):
     else:
         return "ValueError"
 
-
-def seconds_from_now(date_str):
-    # Parse input date
-    input_date = datetime.strptime(date_str, "%m/%d/%Y")
-    now = datetime.now()
-
-    # Calculate time difference
-    delta = input_date - now
-    seconds = int(delta.total_seconds())
-
-    # Check bounds: 3 to 30 days
-    if delta < timedelta(days=2):
-        return "to short"
-    if delta > timedelta(days=30):
-        return "to long"
-
-    return seconds
 
 
 @app.get("/")
@@ -852,42 +908,59 @@ def view_reminders(user_id: int = Query(...)):
 def create_loa(
         user_id: int = Body(...),
         reason=Body(...),
+        start_date=Body(...),
         end_date=Body(...)
 ):
     user_id = str(user_id)
-    delay_seconds = seconds_from_now(end_date)
-    if delay_seconds == "to short":
-        raise HTTPException(status_code=422, detail="End date is less than 3 days")
-    elif delay_seconds == "to long":
-        raise HTTPException(status_code=422, detail="End date is more than 30 days")
+    start_seconds = seconds_from_now(start_date)
+    end_seconds = seconds_from_now(end_date)
 
-    trigger_time = datetime.now() + timedelta(seconds=delay_seconds)
-    unix_ts = int(trigger_time.timestamp())
-    job_id = f"{unix_ts * 2}"
 
-    scheduler.add_job(
-        trigger_loa,
-        'date',
-        run_date=trigger_time,
-        args=[user_id, reason, job_id],
-        id=job_id
-    )
+    if end_seconds == "to short" or start_seconds == "to short":
+        raise HTTPException(status_code=422, detail="LOA duration is too short")
+    elif end_seconds == "to long" or start_seconds == "to long":
+        raise HTTPException(status_code=422, detail="LOA duration is too long")
 
+    if start_seconds == "Immediate LOA":
+        trigger_time = datetime.now() + timedelta(seconds=end_seconds)
+        unix_ts = int(trigger_time.timestamp())
+        job_id = f"{unix_ts * 2}"
+
+        scheduler.add_job(
+            trigger_loa,
+            'date',
+            run_date=end_seconds,
+            args=[user_id, reason, job_id],
+            id=job_id
+        )
+
+    start_time = datetime.now() + timedelta(seconds=start_seconds)
+    start_unix = int(start_time.timestamp())
+    activation_job_id = f"start_{user_id}_{start_unix}"
+
+    # Save to DB with final end time, not start
     conn = sqlite3.connect(LOA_DB_FILE)
     cursor = conn.cursor()
     cursor.execute('''
-            INSERT INTO loas (job_id, user_id, reason, trigger_time)
-            VALUES (?, ?, ?, ?)
-        ''', (job_id, user_id, reason, unix_ts))
-
+        INSERT INTO loas (job_id, user_id, reason, trigger_time)
+        VALUES (?, ?, ?, ?)
+    ''', (activation_job_id, user_id, reason, start_unix))
     conn.commit()
     conn.close()
 
+    # Schedule the activation job
+    scheduler.add_job(
+        trigger_trigger_loa,
+        'date',
+        run_date=start_time,
+        args=[user_id, reason, end_date],
+        id=activation_job_id
+    )
+
     return {
-        "message": "LOA created",
+        "message": "LOA scheduled to activate later",
         "reason": reason,
-        "end_date": unix_ts,
-        "job_id": job_id,
+        "start_date": start_unix,
         "user_id": user_id
     }
 
