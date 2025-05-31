@@ -690,7 +690,7 @@ def setup_reminders(api_key: str = Query(...)):
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS reminders (
             job_id TEXT,
-            user_id INTEGER,
+            user_id TEXT,
             reminder TEXT,
             trigger_time TEXT
         )
@@ -1060,7 +1060,7 @@ def setup_loa(api_key: str = Query(...)):
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS loas (
             job_id TEXT,
-            user_id INTEGER,
+            user_id TEXT,
             reason TEXT,
             trigger_time TEXT
         )
