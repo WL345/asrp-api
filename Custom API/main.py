@@ -885,7 +885,7 @@ def create_loa(
 
     return {
         "message": "LOA created",
-        "reason": reason
+        "reason": reason,
         "end_date": unix_ts,
         "job_id": job_id,
         "user_id": user_id
