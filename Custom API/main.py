@@ -10,6 +10,7 @@ scheduler = BackgroundScheduler()
 scheduler.start()
 
 REMINDER_DB_FILE = "reminders.db"
+LOA_DB_FILE = "loa.db"
 IA_DATA_FILE = "ia_data.db"
 TRAINING_DATA_FILE = "training_data.db"
 CORRECT_API_KEY = "SecurePassword"
@@ -51,7 +52,37 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
     cursor.execute("DELETE FROM reminders WHERE job_id = ?", (job_id,))
     conn.commit()
     conn.close()
+def trigger_loa(user_id: int, created_date: int):
+    data = {
+        "variables": [
+            {
+                "name": "created_date",
+                "variable": "{created_date}",
+                "value": created_date
+            },
+            {
+                "name": "loa_user_id",
+                "variable": "{loa_user_id}",
+                "value": str(user_id)
+            }
+        ]
+    }
+    headers = {
+        "Authorization": "09e63b05a2d408ea94cf8797940ff95f2e9efd5cab5e16d7e98abdf3132d0243",
+        "Content-Type": "application/json"
+    }
 
+    response = requests.post("https://api.botghost.com/webhook/1377455238784614511/fxkf7u18waww51i3skyfph", json=data,
+                             headers=headers)
+
+    print(
+        f"LOA Ended - userID: {user_id}, creation date: {created_date}\nStatus code: {response.status_code}")
+
+    conn = sqlite3.connect(LOA_DB_FILE)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM loas WHERE user_id = ?", (user_id,))
+    conn.commit()
+    conn.close()
 
 def get_remindme_duration(input_str):
     input_str = str(input_str)
@@ -72,6 +103,22 @@ def get_remindme_duration(input_str):
     else:
         return "ValueError"
 
+def seconds_from_now(date_str):
+    # Parse input date
+    input_date = datetime.strptime(date_str, "%m/%d/%Y")
+    now = datetime.now()
+
+    # Calculate time difference
+    delta = input_date - now
+    seconds = int(delta.total_seconds())
+
+    # Check bounds: 3 to 30 days
+    if delta < timedelta(days=3):
+        return "to short"
+    if delta > timedelta(days=30):
+        return "to long"
+
+    return seconds
 
 @app.get("/")
 def default():
@@ -739,3 +786,200 @@ def view_all_reminders(api_key: str = Query(...)):
 ########## ************ ########## ************ ########## ************ ########## ************
 ##                                          TESTING                                          ##
 ########## ************ ########## ************ ########## ************ ########## ************
+
+
+@app.get("/loa")
+def view_reminders(user_id: int = Query(...)):
+    user_jobs = []
+    for job in scheduler.get_jobs():
+        if int(job.args[0]) == int(user_id):
+            unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
+            user_jobs.append({
+                "job_id": job.id,
+                "trigger_time": f"{unix_ts}" if unix_ts else None,
+                "reason": job.args[1]
+            })
+
+    if not user_jobs:
+        raise HTTPException(status_code=404, detail="No LOAs were found for this user.")
+
+    return {"reminders": user_jobs}
+
+
+@app.post("/loa/add")
+def create_loa(
+        user_id: int = Body(...),
+        reason=Body(...),
+        end_date=Body(...)
+):
+    delay_seconds = seconds_from_now(end_date)
+    if delay_seconds == "to short":
+        raise HTTPException(status_code=422, detail="End date is less than 3 days")
+    elif delay_seconds == "to long":
+        raise HTTPException(status_code=422, detail="End date is more than 30 days")
+
+    trigger_time = datetime.now() + timedelta(seconds=delay_seconds)
+    unix_ts = int(trigger_time.timestamp())
+    job_id = f"{unix_ts * 2}"
+
+    scheduler.add_job(
+        trigger_loa,
+        'date',
+        run_date=trigger_time,
+        args=[user_id, reason, job_id],
+        id=job_id
+    )
+
+    conn = sqlite3.connect(LOA_DB_FILE)
+    cursor = conn.cursor()
+    cursor.execute('''
+            INSERT INTO loas (job_id, user_id, reason, trigger_time)
+            VALUES (?, ?, ?, ?)
+        ''', (job_id, user_id, reason, unix_ts))
+
+    conn.commit()
+    conn.close()
+
+    return {
+        "message": "LOA created",
+        "end_date": unix_ts,
+        "job_id": job_id,
+        "user_id": user_id
+    }
+
+
+@app.post("/loa/edit")
+def edit_loa(
+        user_id: int = Body(...),
+        reason: str = Body(...),
+):
+    conn = sqlite3.connect(LOA_DB_FILE)
+    cursor = conn.cursor()
+
+    # Fetch the LOA entry for this user (only one expected)
+    cursor.execute("SELECT * FROM loas WHERE user_id = ?", (user_id,))
+    row = cursor.fetchone()
+
+    if not row or row[1] != user_id:
+        conn.close()
+        return JSONResponse(content={"message": "LOA not found"}, status_code=404)
+
+    job_id = row[0]
+    current_trigger_time = int(row[3])
+
+    # Update APScheduler job
+    scheduler.remove_job(job_id)
+    scheduler.add_job(
+        trigger_loa,
+        'date',
+        run_date=datetime.fromtimestamp(current_trigger_time),
+        args=[user_id, reason, job_id],
+        id=job_id
+    )
+
+    # Update the database with the new reason only
+    cursor.execute('''
+        UPDATE loas
+        SET reason = ?
+        WHERE job_id = ? AND user_id = ?
+    ''', (reason, job_id, user_id))
+
+    conn.commit()
+    conn.close()
+
+    return JSONResponse(
+        content={
+            "message": "LOA updated",
+            "end_date": current_trigger_time,
+            "new_reason": reason
+        }
+    )
+
+
+@app.get("/loa/remove")
+def loa_remove(user_id: int = Query(...)):
+    try:
+        conn = sqlite3.connect(LOA_DB_FILE)
+        cursor = conn.cursor()
+
+        # Fetch the only LOA for this user
+        cursor.execute("SELECT job_id FROM reminders WHERE user_id = ?", (user_id,))
+        row = cursor.fetchone()
+
+        if not row:
+            conn.close()
+            raise HTTPException(status_code=404, detail="LOA not found")
+
+        job_id = row[0]
+
+        # Remove from scheduler and DB
+        scheduler.remove_job(job_id)
+        cursor.execute("DELETE FROM loas WHERE job_id = ?", (job_id,))
+        conn.commit()
+        conn.close()
+
+        return {"message": "LOA deleted"}
+
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@app.get("/loa/setup")
+def setup_loa(api_key: str = Query(...)):
+    if api_key != CORRECT_API_KEY:
+        raise HTTPException(status_code=403, detail="Invalid API key")
+
+    conn = sqlite3.connect(LOA_DB_FILE)
+    cursor = conn.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS loas (
+            job_id TEXT,
+            user_id INTEGER,
+            reason TEXT,
+            trigger_time TEXT
+        )
+    ''')
+    conn.commit()
+
+    try:
+        with open("saved_loas.txt", "r") as f:
+            data = json.load(f)
+
+        for row in data.get("loas", []):
+            if len(row) == 4:
+                job_id, user_id, reason, trigger_time_str = row["job_id"], row["user_id"], row["reason"], row[
+                    "trigger_time"]
+                trigger_time = datetime.fromtimestamp(int(trigger_time_str))
+                unix_ts = int(trigger_time.timestamp())
+
+                cursor.execute('''
+                    INSERT INTO loas (job_id, user_id, reason, trigger_time)
+                    VALUES (?, ?, ?, ?)
+                ''', (job_id, user_id, reason, unix_ts))
+
+                scheduler.add_job(
+                    trigger_loa,
+                    'date',
+                    run_date=trigger_time,
+                    args=[user_id, reason, job_id],
+                    id=job_id
+                )
+
+        conn.commit()
+        conn.close()
+        return JSONResponse(
+            content={"message": "Database initialized and data imported to both DB and scheduler.", "data": data})
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading data: {str(e)}")
+
+
+@app.get("/loa/download")
+def download_loas(api_key: str = Query(...)):
+    if api_key != CORRECT_API_KEY:
+        raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
+
+    return FileResponse(
+        path=LOA_DB_FILE,
+        media_type='application/octet-stream',
+        filename=LOA_DB_FILE
+    )
