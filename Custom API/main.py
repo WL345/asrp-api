@@ -934,6 +934,11 @@ def create_loa(
             id=job_id
         )
 
+    try:
+        start_seconds = int(start_seconds)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"The start seconds are a str; {start_seconds}")
+
     start_time = datetime.now() + timedelta(seconds=start_seconds)
     start_unix = int(start_time.timestamp())
     activation_job_id = f"start_{user_id}_{start_unix}"
