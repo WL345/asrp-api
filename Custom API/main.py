@@ -845,7 +845,7 @@ def view_reminders(user_id: int = Query(...)):
     if not user_jobs:
         raise HTTPException(status_code=404, detail="No LOAs were found for this user.")
 
-    return {"reminders": user_jobs}
+    return {"results": user_jobs}
 
 
 @app.post("/loa/add")
