@@ -916,9 +916,9 @@ def create_loa(
     end_seconds = seconds_from_now(end_date)
 
 
-    if end_seconds == "to short" or start_seconds == "to short":
+    if end_seconds == "to short":
         raise HTTPException(status_code=422, detail="LOA duration is too short")
-    elif end_seconds == "to long" or start_seconds == "to long":
+    elif end_seconds == "to long":
         raise HTTPException(status_code=422, detail="LOA duration is too long")
 
     if start_seconds == "Immediate LOA":
