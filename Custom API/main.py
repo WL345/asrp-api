@@ -137,7 +137,7 @@ def trigger_trigger_loa(user_id: str, reason: str, end_date: str):
     )
 
 
-def seconds_from_now(date_str):
+def seconds_from_now(date_str, type_):
     # Parse input date
     input_date = datetime.strptime(date_str, "%m/%d/%Y")
     now = datetime.now()
@@ -150,12 +150,12 @@ def seconds_from_now(date_str):
     delta = input_date - now
     seconds = int(delta.total_seconds())
 
-
-    # Check bounds: 3 to 30 days
-    if delta < timedelta(days=2):
-        return "to short"
-    if delta > timedelta(days=30):
-        return "to long"
+    if type_ == "end_date":
+        # Check bounds: 3 to 30 days
+        if delta < timedelta(days=2):
+            return "to short"
+        if delta > timedelta(days=30):
+            return "to long"
 
     return seconds
 
@@ -912,8 +912,8 @@ def create_loa(
         end_date=Body(...)
 ):
     user_id = str(user_id)
-    start_seconds = seconds_from_now(start_date)
-    end_seconds = seconds_from_now(end_date)
+    start_seconds = seconds_from_now(start_date, type_="start_date")
+    end_seconds = seconds_from_now(end_date, type_="end_date")
 
 
     if end_seconds == "to short":
