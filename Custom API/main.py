@@ -52,7 +52,8 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
     cursor.execute("DELETE FROM reminders WHERE job_id = ?", (job_id,))
     conn.commit()
     conn.close()
-    
+
+
 def trigger_loa(user_id: int, created_date: int, reason: str):
     data = {
         "variables": [
@@ -85,6 +86,7 @@ def trigger_loa(user_id: int, created_date: int, reason: str):
     conn.commit()
     conn.close()
 
+
 def get_remindme_duration(input_str):
     input_str = str(input_str)
     if not input_str[:-1].isdigit():
@@ -104,6 +106,7 @@ def get_remindme_duration(input_str):
     else:
         return "ValueError"
 
+
 def seconds_from_now(date_str):
     # Parse input date
     input_date = datetime.strptime(date_str, "%m/%d/%Y")
@@ -120,6 +123,7 @@ def seconds_from_now(date_str):
         return "to long"
 
     return seconds
+
 
 @app.get("/")
 def default():
@@ -482,20 +486,25 @@ def setup_training(api_key: str = Query(...)):
 ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### *** ### ***
 @app.get("/reminders")
 def view_reminders(user_id: int = Query(...)):
-    user_jobs = []
-    for job in scheduler.get_jobs():
-        if int(job.args[0]) == int(user_id):
-            unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
-            user_jobs.append({
-                "job_id": job.id,
-                "trigger_time": f"{unix_ts}" if unix_ts else None,
-                "reminder": job.args[1]
-            })
+    conn = sqlite3.connect(REMINDER_DB_FILE)
+    cursor = conn.cursor()
+    cursor.execute("SELECT job_id, reminder, trigger_time FROM reminders WHERE user_id = ?", (user_id,))
+    rows = cursor.fetchall()
+    conn.close()
 
-    if not user_jobs:
+    if not rows:
         raise HTTPException(status_code=404, detail="No reminders found for this user.")
 
-    return {"reminders": user_jobs}
+    reminders = []
+    for job_id, reminder, trigger_time in rows:
+        reminders.append({
+            "job_id": job_id,
+            "trigger_time": str(trigger_time),
+            "reminder": reminder
+        })
+
+    return {"reminders": reminders}
+
 
 
 @app.post("/reminders/add")
@@ -768,21 +777,53 @@ def view_all_reminders(api_key: str = Query(...)):
     if api_key != CORRECT_API_KEY:
         raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
 
-    jobs = scheduler.get_jobs()
-    if not jobs:
+    conn = sqlite3.connect(REMINDER_DB_FILE)
+    cursor = conn.cursor()
+    cursor.execute("SELECT job_id, user_id, reminder, trigger_time FROM reminders")
+    rows = cursor.fetchall()
+    conn.close()
+
+    if not rows:
         return JSONResponse(content={"message": "No entries found"}, status_code=404)
 
-    scheduled_jobs = []
-    for job in jobs:
-        unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
-        scheduled_jobs.append({
-            "job_id": job.id,
-            "user_id": job.args[0],
-            "reminder": job.args[1],
-            "trigger_time": f"{unix_ts}" if unix_ts else "None"
+    reminders = []
+    for job_id, user_id, reminder, trigger_time in rows:
+        reminders.append({
+            "job_id": job_id,
+            "user_id": user_id,
+            "reminder": reminder,
+            "trigger_time": str(trigger_time)
         })
 
-    return {"reminders": scheduled_jobs}
+    return {"reminders": reminders}
+
+
+@app.get("/view-all-loa")
+def view_all_loa(api_key: str = Query(...)):
+    if api_key != CORRECT_API_KEY:
+        raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
+
+    conn = sqlite3.connect(LOA_DB_FILE)
+    cursor = conn.cursor()
+    cursor.execute("SELECT job_id, user_id, reason, trigger_time FROM loas")
+    rows = cursor.fetchall()
+    conn.close()
+
+    if not rows:
+        return JSONResponse(content={"message": "No entries found"}, status_code=404)
+
+    loas = []
+    for job_id, user_id, reason, trigger_time in rows:
+        loas.append({
+            "job_id": job_id,
+            "user_id": user_id,
+            "reason": reason,
+            "trigger_time": str(trigger_time)
+        })
+
+    return {"loas": loas}
+
+
 
 ########## ************ ########## ************ ########## ************ ########## ************
 ##                                          TESTING                                          ##
