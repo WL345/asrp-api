@@ -912,7 +912,6 @@ def create_loa(
         end_date=Body(...)
 ):
     user_id = str(user_id)
-    print(type(user_id))
     start_seconds = seconds_from_now(start_date, type_="start_date")
     end_seconds = seconds_from_now(end_date, type_="end_date")
 
@@ -934,7 +933,12 @@ def create_loa(
             args=[user_id, reason, job_id],
             id=job_id
         )
-        print(type(user_id))
+        return {
+            "message": "LOA Created",
+            "reason": reason,
+            "end_date": trigger_time,
+            "user_id": user_id
+        }
 
     try:
         start_seconds = int(start_seconds)
@@ -963,7 +967,6 @@ def create_loa(
         args=[user_id, reason, end_date],
         id=activation_job_id
     )
-    print(type(user_id))
     return {
         "message": "LOA scheduled to activate later",
         "reason": reason,
