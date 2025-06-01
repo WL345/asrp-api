@@ -880,7 +880,7 @@ def view_all_loa(api_key: str = Query(...)):
 
 
 @app.get("/loa")
-def view_reminders(user_id: int = Query(...)):
+def view_reminders(user_id = Query(...)):
     user_jobs = []
     for job in scheduler.get_jobs():
         if int(job.args[0]) == int(user_id):
