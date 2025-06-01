@@ -44,8 +44,7 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
     response = requests.post("https://api.botghost.com/webhook/1377455238784614511/fxkf7u18waww51i3skyfph", json=data,
                              headers=headers)
 
-    print(
-        f"Reminder triggered - userID: {user_id}, jobID: {job_id}, reminder: {reminder}\nStatus code: {response.status_code}")
+    print(f"Reminder triggered - userID: {user_id}, jobID: {job_id}, reminder: {reminder}\nStatus code: {response.status_code}")
 
     conn = sqlite3.connect(REMINDER_DB_FILE)
     cursor = conn.cursor()
@@ -81,8 +80,7 @@ def trigger_loa(user_id: int, created_date: int, reason: str):
     response = requests.post("https://api.botghost.com/webhook/1377455238784614511/fxkf7u18waww51i3skyfph", json=data,
                              headers=headers)
 
-    print(
-        f"LOA Ended - userID: {user_id}, creation date: {created_date}\nStatus code: {response.status_code}")
+    print(f"LOA Ended - userID: {user_id}, creation date: {created_date}\nStatus code: {response.status_code}")
 
     conn = sqlite3.connect(LOA_DB_FILE)
     cursor = conn.cursor()
@@ -883,7 +881,7 @@ def view_all_loa(api_key: str = Query(...)):
 def view_reminders(user_id = Query(...)):
     user_jobs = []
     for job in scheduler.get_jobs():
-        print(job.args[0])
+        print(f"Thing - {job.args[0]})
         if int(job.args[0]) == int(user_id):
             unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
             user_jobs.append({
@@ -894,6 +892,8 @@ def view_reminders(user_id = Query(...)):
 
     if not user_jobs:
         raise HTTPException(status_code=404, detail=f"No LOAs were found for this user - {user_id}")
+    if not scheduler.get_jobs():
+        raise HTTPException(status_code=404, detail=f"No stuff")
 
     return {"results": user_jobs}
 
@@ -956,9 +956,9 @@ def create_loa(
         args=[user_id, reason, end_date],
         id=activation_job_id
     )
-    for job in scheduler.get_jobs():
-        for arg in job.args:
-            print(arg)
+    # for job in scheduler.get_jobs():
+    #     for arg in job.args:
+    #         print(arg)
     return {
         "message": "LOA scheduled to activate later",
         "reason": reason,
