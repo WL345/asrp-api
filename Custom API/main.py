@@ -570,7 +570,7 @@ def add_reminder(
     if delay_seconds == "ValueError":
         raise HTTPException(status_code=422, detail="Unable to parse duration")
 
-    trigger_time = datetime.now() + timedelta(seconds=delay_seconds)
+    trigger_time = datetime.now() + timedelta(seconds=delay_seconds, hours=12)
     unix_ts = int(trigger_time.timestamp())
     created_time = unix_ts
     job_id = f"{unix_ts * 2}"
