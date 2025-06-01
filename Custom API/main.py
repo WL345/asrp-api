@@ -956,6 +956,9 @@ def create_loa(
         args=[user_id, reason, end_date],
         id=activation_job_id
     )
+    for job in scheduler.get_jobs():
+        for arg in job.args:
+            print(arg)
     return {
         "message": "LOA scheduled to activate later",
         "reason": reason,
