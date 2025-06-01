@@ -896,10 +896,10 @@ def view_reminders(user_id = Query(...)):
 
 @app.post("/loa/add")
 def create_loa(
-        user_id = Body(...),
-        reason = Body(...),
+        user_id=Body(...),
+        reason=Body(...),
         start_date: Optional[str] = Body(None),
-        end_date = Body(...)
+        end_date=Body(...)
 ):
     user_id = str(user_id)
     end_seconds = seconds_from_now(end_date)
@@ -925,14 +925,12 @@ def create_loa(
 
     start_seconds = seconds_from_now(start_date)
 
-
-
     try:
         start_seconds = int(start_seconds)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"The start seconds are a str; {start_seconds}")
 
-    start_time = datetime.now() + timedelta(seconds=start_seconds)
+    start_time = datetime.now() + timedelta(seconds=start_seconds, hours=12)
     start_unix = int(start_time.timestamp())
     activation_job_id = f"start_{user_id}_{start_unix}"
 
@@ -954,9 +952,6 @@ def create_loa(
         args=[user_id, reason, end_date],
         id=activation_job_id
     )
-    # for job in scheduler.get_jobs():
-    #     for arg in job.args:
-    #         print(arg)
     return {
         "message": "LOA scheduled to activate later",
         "reason": reason,
