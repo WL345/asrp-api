@@ -898,8 +898,8 @@ def view_reminders(user_id = Query(...)):
 def create_loa(
         user_id = Body(...),
         reason = Body(...),
-        start_date = Body(...),
-        end_date: Optional[str] = Body(None)
+        start_date: Optional[str] = Body(None),
+        end_date = Body(...)
 ):
     user_id = str(user_id)
     end_seconds = seconds_from_now(end_date)
