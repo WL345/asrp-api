@@ -883,6 +883,7 @@ def view_all_loa(api_key: str = Query(...)):
 def view_reminders(user_id = Query(...)):
     user_jobs = []
     for job in scheduler.get_jobs():
+        print(job.args[0])
         if int(job.args[0]) == int(user_id):
             unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
             user_jobs.append({
