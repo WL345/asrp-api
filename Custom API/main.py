@@ -134,6 +134,16 @@ def trigger_trigger_loa(user_id: str, reason: str, end_date: str):
         id=job_id
     )
 
+    conn = sqlite3.connect(LOA_DB_FILE)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM loas WHERE job_id = ?", (job_id,))
+    cursor.execute('''
+            INSERT INTO loas (job_id, user_id, reason, trigger_time)
+            VALUES (?, ?, ?, ?)
+        ''', (job_id, user_id, reason, int(end_time.timestamp())))
+    conn.commit()
+    conn.close()
+
 
 def seconds_from_now(date_str):
     # Parse input date
@@ -904,18 +914,17 @@ def create_loa(
     user_id = str(user_id)
     end_seconds = seconds_from_now(end_date)
     start_seconds = seconds_from_now(start_date)
+    job_id = int(datetime.now().timestamp()) * 2
 
-    if start_seconds < 0: # Immediate LOA
+    if start_seconds < 0:  # Immediate LOA
         trigger_time = datetime.now() + timedelta(seconds=end_seconds)
-        unix_ts = int(trigger_time.timestamp())
-        job_id = f"{unix_ts * 2}"
 
         scheduler.add_job(
             trigger_loa,
             'date',
-            run_date=end_seconds,
+            run_date=trigger_time,
             args=[user_id, reason, job_id],
-            id=job_id
+            id=str(job_id)
         )
         return {
             "message": "LOA Created",
@@ -926,15 +935,14 @@ def create_loa(
 
     start_time = datetime.now() + timedelta(seconds=start_seconds, hours=12)
     start_unix = int(start_time.timestamp())
-    activation_job_id = f"start_{user_id}_{start_unix}"
 
-    # Save to DB with final end time, not start
+
     conn = sqlite3.connect(LOA_DB_FILE)
     cursor = conn.cursor()
     cursor.execute('''
         INSERT INTO loas (job_id, user_id, reason, trigger_time)
         VALUES (?, ?, ?, ?)
-    ''', (activation_job_id, user_id, reason, start_unix))
+    ''', (job_id, user_id, reason, start_unix))
     conn.commit()
     conn.close()
 
@@ -944,7 +952,7 @@ def create_loa(
         'date',
         run_date=start_time,
         args=[user_id, reason, end_date],
-        id=activation_job_id
+        id=str(job_id)
     )
     return {
         "message": "LOA scheduled to activate later",
