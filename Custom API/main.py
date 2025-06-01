@@ -139,10 +139,6 @@ def seconds_from_now(date_str):
     # Parse input date
     input_date = datetime.strptime(date_str, "%m/%d/%Y")
     now = datetime.now()
-    now_date = now.date()
-
-    if input_date == now_date:
-        return "Immediate LOA"
 
     # Calculate time difference
     delta = input_date - now
@@ -901,16 +897,14 @@ def view_reminders(user_id = Query(...)):
 @app.post("/loa/add")
 def create_loa(
         user_id = Body(...),
-        reason=Body(...),
-        start_date=Body(...),
-        end_date=Body(...)
+        reason = Body(...),
+        start_date = Body(...),
+        end_date: Optional[str] = Body(None)
 ):
     user_id = str(user_id)
-    start_seconds = seconds_from_now(start_date)
     end_seconds = seconds_from_now(end_date)
 
-
-    if start_seconds == "Immediate LOA":
+    if start_date is None:
         trigger_time = datetime.now() + timedelta(seconds=end_seconds)
         unix_ts = int(trigger_time.timestamp())
         job_id = f"{unix_ts * 2}"
@@ -928,6 +922,10 @@ def create_loa(
             "end_date": trigger_time,
             "user_id": user_id
         }
+
+    start_seconds = seconds_from_now(start_date)
+
+
 
     try:
         start_seconds = int(start_seconds)
