@@ -905,6 +905,7 @@ def create_loa(
         end_date=Body(...)
 ):
     user_id = str(user_id)
+    print(user_id, type(user_id))
     start_seconds = seconds_from_now(start_date)
     end_seconds = seconds_from_now(end_date)
 
