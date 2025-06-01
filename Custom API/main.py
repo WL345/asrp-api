@@ -926,10 +926,21 @@ def create_loa(
             args=[user_id, reason, job_id],
             id=str(job_id)
         )
+
+        conn = sqlite3.connect(LOA_DB_FILE)
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM loas WHERE job_id = ?", (job_id,))
+        cursor.execute('''
+                    INSERT INTO loas (job_id, user_id, reason, trigger_time)
+                    VALUES (?, ?, ?, ?)
+                ''', (job_id, user_id, reason, int(trigger_time.timestamp())))
+        conn.commit()
+        conn.close()
+        
         return {
             "message": "LOA Created",
             "reason": reason,
-            "end_date": trigger_time,
+            "end_date": int(trigger_time.timestamp()),
             "user_id": user_id
         }
 
