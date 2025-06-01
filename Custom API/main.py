@@ -898,13 +898,14 @@ def view_reminders(user_id = Query(...)):
 def create_loa(
         user_id=Body(...),
         reason=Body(...),
-        start_date: Optional[str] = Body(None),
+        start_date=Body(...),
         end_date=Body(...)
 ):
     user_id = str(user_id)
     end_seconds = seconds_from_now(end_date)
+    start_seconds = seconds_from_now(start_date)
 
-    if start_date is None:
+    if start_seconds < 0: # Immediate LOA
         trigger_time = datetime.now() + timedelta(seconds=end_seconds)
         unix_ts = int(trigger_time.timestamp())
         job_id = f"{unix_ts * 2}"
@@ -922,13 +923,6 @@ def create_loa(
             "end_date": trigger_time,
             "user_id": user_id
         }
-
-    start_seconds = seconds_from_now(start_date)
-
-    try:
-        start_seconds = int(start_seconds)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"The start seconds are a str; {start_seconds}")
 
     start_time = datetime.now() + timedelta(seconds=start_seconds, hours=12)
     start_unix = int(start_time.timestamp())
