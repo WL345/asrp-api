@@ -899,7 +899,7 @@ def view_reminders(user_id: int = Query(...)):
 
 @app.post("/loa/add")
 def create_loa(
-        user_id: int = Body(...),
+        user_id = Body(...),
         reason=Body(...),
         start_date=Body(...),
         end_date=Body(...)
