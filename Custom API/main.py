@@ -136,7 +136,7 @@ def trigger_trigger_loa(user_id: str, reason: str, end_date: str):
 
     conn = sqlite3.connect(LOA_DB_FILE)
     cursor = conn.cursor()
-    cursor.execute("DELETE FROM loas WHERE job_id = ?", (job_id,))
+    cursor.execute("DELETE FROM loas WHERE user_id = ?", (user_id,))
     cursor.execute('''
             INSERT INTO loas (job_id, user_id, reason, trigger_time)
             VALUES (?, ?, ?, ?)
@@ -570,7 +570,7 @@ def add_reminder(
     if delay_seconds == "ValueError":
         raise HTTPException(status_code=422, detail="Unable to parse duration")
 
-    trigger_time = datetime.now() + timedelta(seconds=delay_seconds, hours=12)
+    trigger_time = datetime.now() + timedelta(seconds=delay_seconds)
     unix_ts = int(trigger_time.timestamp())
     created_time = unix_ts
     job_id = f"{unix_ts * 2}"
@@ -917,7 +917,7 @@ def create_loa(
     job_id = int(datetime.now().timestamp()) * 2
 
     if start_seconds < 0:  # Immediate LOA
-        trigger_time = datetime.now() + timedelta(seconds=end_seconds)
+        trigger_time = datetime.now() + timedelta(seconds=end_seconds, hours=12)
 
         scheduler.add_job(
             trigger_loa,
@@ -936,7 +936,7 @@ def create_loa(
                 ''', (job_id, user_id, reason, int(trigger_time.timestamp())))
         conn.commit()
         conn.close()
-        
+
         return {
             "message": "LOA Created",
             "reason": reason,
