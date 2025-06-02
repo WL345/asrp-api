@@ -897,7 +897,7 @@ def view_reminders(user_id = Query(...)):
             })
 
     if not user_jobs:
-        raise HTTPException(status_code=404, detail=f"No LOAs were found for this user - {user_id}")
+        raise HTTPException(status_code=404, detail=f"No LOAs were found")
     if not scheduler.get_jobs():
         raise HTTPException(status_code=404, detail=f"No stuff")
 
