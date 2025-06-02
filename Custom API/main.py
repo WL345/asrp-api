@@ -989,6 +989,7 @@ def create_loa(
         "message": "LOA scheduled to activate later",
         "reason": reason,
         "start_date": start_unix,
+        "end_date": int(start_time.timestamp()),
         "user_id": user_id
     }
 
