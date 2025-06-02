@@ -917,15 +917,22 @@ def create_loa(
         reason=Body(...),
         start_date=Body(...),
         end_date=Body(...),
-        start_time=Body(...),
+        start_time: Optional[str] = Body(None),
         end_time=Body(...)
 ):
     user_id = str(user_id)
     start_seconds = seconds_from_now(start_date)
     end_seconds = seconds_from_now(end_date)
-    start_hour_offset = hour_offset(start_time)
     end_hour_offset = hour_offset(end_time)
     job_id = int(datetime.now().timestamp()) * 2
+
+    if start_time is not None:
+        start_hour_offset = hour_offset(start_time)
+        if start_hour_offset == "not good":
+            return "start offset error"
+    if end_hour_offset == "not good":
+        return "end offset error"
+
 
     if start_seconds < 0:  # Immediate LOA
         trigger_time = datetime.now() + timedelta(seconds=end_seconds, hours=end_hour_offset)
