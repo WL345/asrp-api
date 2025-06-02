@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse, FileResponse
 from typing import Optional
 from apscheduler.schedulers.background import BackgroundScheduler
 from datetime import datetime, timedelta
-import json, sqlite3, time, os, requests
+import json, sqlite3, time, os, requests, datetime
 
 app = FastAPI()
 scheduler = BackgroundScheduler()
@@ -88,7 +88,7 @@ def trigger_loa(user_id: int, created_date: int, reason: str):
     conn.commit()
     conn.close()
 
-def trigger_trigger_loa(user_id: str, reason: str, end_date: str):
+def trigger_trigger_loa(user_id, reason, end_date, end_hour_offset: int):
     data = {
         "variables": [
             {
@@ -122,7 +122,7 @@ def trigger_trigger_loa(user_id: str, reason: str, end_date: str):
                              headers=headers)
 
     delay_seconds = seconds_from_now(end_date)
-    end_time = datetime.now() + timedelta(seconds=delay_seconds)
+    end_time = datetime.now() + timedelta(seconds=delay_seconds, hours=end_hour_offset)
     unix_ts = int(end_time.timestamp())
     job_id = f"{unix_ts * 2}"
 
@@ -155,6 +155,13 @@ def seconds_from_now(date_str):
     seconds = int(delta.total_seconds())
 
     return seconds
+
+def hour_offset(input_str):
+    try:
+        dt = datetime.datetime.strptime(input_str, "%I%p")
+        return dt.hour + 4 if dt.hour != 0 else 4
+    except ValueError:
+        return "not good"
 
 
 def get_remindme_duration(input_str):
@@ -897,7 +904,7 @@ def view_reminders(user_id = Query(...)):
             })
 
     if not user_jobs:
-        raise HTTPException(status_code=404, detail=f"No LOAs were found")
+        raise HTTPException(status_code=404, detail=f"No LOAs were found for this user - {user_id}")
     if not scheduler.get_jobs():
         raise HTTPException(status_code=404, detail=f"No stuff")
 
@@ -909,15 +916,19 @@ def create_loa(
         user_id=Body(...),
         reason=Body(...),
         start_date=Body(...),
-        end_date=Body(...)
+        end_date=Body(...),
+        start_time=Body(...),
+        end_time=Body(...)
 ):
     user_id = str(user_id)
-    end_seconds = seconds_from_now(end_date)
     start_seconds = seconds_from_now(start_date)
+    end_seconds = seconds_from_now(end_date)
+    start_hour_offset = hour_offset(start_time)
+    end_hour_offset = hour_offset(end_time)
     job_id = int(datetime.now().timestamp()) * 2
 
     if start_seconds < 0:  # Immediate LOA
-        trigger_time = datetime.now() + timedelta(seconds=end_seconds, hours=12)
+        trigger_time = datetime.now() + timedelta(seconds=end_seconds, hours=end_hour_offset)
 
         scheduler.add_job(
             trigger_loa,
@@ -944,7 +955,7 @@ def create_loa(
             "user_id": user_id
         }
 
-    start_time = datetime.now() + timedelta(seconds=start_seconds, hours=12)
+    start_time = datetime.now() + timedelta(seconds=start_seconds, hours=start_hour_offset)
     start_unix = int(start_time.timestamp())
 
 
@@ -962,13 +973,13 @@ def create_loa(
         trigger_trigger_loa,
         'date',
         run_date=start_time,
-        args=[user_id, reason, end_date],
+        args=[user_id, reason, end_date, end_hour_offset],
         id=str(job_id)
     )
     return {
         "message": "LOA scheduled to activate later",
+        "reason": reason,
         "start_date": start_unix,
-        "end_date": int(end_date.timestamp()),
         "user_id": user_id
     }
 
