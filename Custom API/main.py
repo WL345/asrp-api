@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse, FileResponse
 from typing import Optional
 from apscheduler.schedulers.background import BackgroundScheduler
 from datetime import datetime, timedelta
-import json, sqlite3, time, os, requests, datetime
+import json, sqlite3, time, os, requests
 
 app = FastAPI()
 scheduler = BackgroundScheduler()
@@ -147,7 +147,7 @@ def trigger_trigger_loa(user_id, reason, end_date, end_hour_offset: int):
 
 def seconds_from_now(date_str):
     # Parse input date
-    input_date = datetime.datetime.strptime(date_str, "%m/%d/%Y")
+    input_date = datetime.strptime(date_str, "%m/%d/%Y")
     now = datetime.now()
 
     # Calculate time difference
@@ -158,7 +158,7 @@ def seconds_from_now(date_str):
 
 def hour_offset(input_str):
     try:
-        dt = datetime.datetime.datetime.strptime(input_str, "%I%p")
+        dt = datetime.strptime(input_str, "%I%p")
         return dt.hour + 4 if dt.hour != 0 else 4
     except ValueError:
         return "not good"
