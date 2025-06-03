@@ -879,7 +879,7 @@ def view_all_loa(api_key: str = Query(...)):
         for job in scheduler.get_jobs():
 
             if job.id == job_id:
-                if "end_hour_offset" in job.args:
+                if job.args == ("user_id", "reason", "end_date", "end_hour_offset"):
                     type_ = "Future Start"
                 elif job.args == ("user_id", "reason", "job_id"):
                     type_ = "Current LOA"
