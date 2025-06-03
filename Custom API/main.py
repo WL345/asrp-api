@@ -883,6 +883,8 @@ def view_all_loa(api_key: str = Query(...)):
                     type_ = "Future Start"
                 elif job.args == ("user_id", "reason", "job_id"):
                     type_ = "Current LOA"
+                else:
+                    type_ = f"something else - {job.args}"
                     
         loas.append({
             "job_id": job_id,
