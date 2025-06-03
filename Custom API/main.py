@@ -874,23 +874,11 @@ def view_all_loa(api_key: str = Query(...)):
 
     loas = []
 
-    for job_id, user_id, reason, trigger_time in rows:
-        type_ = None
-        for job in scheduler.get_jobs():
-
-            if job.id == job_id:
-                if job.args == ("user_id", "reason", "end_date", "end_hour_offset"):
-                    type_ = "Future Start"
-                elif job.args == ("user_id", "reason", "job_id"):
-                    type_ = "Current LOA"
-                else:
-                    type_ = f"something else - {job.args}"
-                    
+    for job_id, user_id, reason, trigger_time in rows:    
         loas.append({
             "job_id": job_id,
             "user_id": user_id,
             "reason": reason,
-            "type": type_,
             "trigger_time": str(trigger_time)
         })
 
