@@ -884,6 +884,26 @@ def view_all_loa(api_key: str = Query(...)):
     return {"loas": loas}
 
 
+@app.get("/delete-all-loa")
+def delete_all_training(api_key: str = Query(...)):
+    if api_key != "qwe1234":
+        raise HTTPException(status_code=403, detail="Invalid API key")
+
+    try:
+        conn = sqlite3.connect(LOA_DB_FILE)
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM loas")
+        conn.commit()
+        conn.close()
+
+        for job in scheduler.get_jobs():
+            if job.args == ("user_id", "reason", "end_date", "end_hour_offset") or job.args == ("user_id", "reason", "job_id"):
+                scheduler.remove_job(job.id)
+
+        return {"message": "All entries deleted successfully."}
+    except Exception as e:
+        return {"error": str(e)}
+
 
 ########## ************ ########## ************ ########## ************ ########## ************
 ##                                          TESTING                                          ##
