@@ -873,11 +873,22 @@ def view_all_loa(api_key: str = Query(...)):
         return JSONResponse(content={"message": "No entries found"}, status_code=404)
 
     loas = []
+
     for job_id, user_id, reason, trigger_time in rows:
+        type_ = None
+        for job in scheduler.get_jobs():
+
+            if job.id == job_id:
+                if "end_hour_offset" in job.args:
+                    type_ = "Future Start"
+                elif job.args == ("user_id", "reason", "job_id"):
+                    type_ = "Current LOA"
+                    
         loas.append({
             "job_id": job_id,
             "user_id": user_id,
             "reason": reason,
+            "type": type_,
             "trigger_time": str(trigger_time)
         })
 
