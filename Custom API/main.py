@@ -44,7 +44,8 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
     response = requests.post("https://api.botghost.com/webhook/1377455238784614511/fxkf7u18waww51i3skyfph", json=data,
                              headers=headers)
 
-    print(f"Reminder triggered - userID: {user_id}, jobID: {job_id}, reminder: {reminder}\nStatus code: {response.status_code}")
+    print(
+        f"Reminder triggered - userID: {user_id}, jobID: {job_id}, reminder: {reminder}\nStatus code: {response.status_code}")
 
     conn = sqlite3.connect(REMINDER_DB_FILE)
     cursor = conn.cursor()
@@ -52,7 +53,8 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
     conn.commit()
     conn.close()
 
-def trigger_loa(user_id: int, created_date: int, reason: str):
+
+def trigger_loa(user_id: int, created_date: int, reason: str, type):
     data = {
         "variables": [
             {
@@ -87,6 +89,7 @@ def trigger_loa(user_id: int, created_date: int, reason: str):
     cursor.execute("DELETE FROM loas WHERE user_id = ?", (user_id,))
     conn.commit()
     conn.close()
+
 
 def trigger_trigger_loa(user_id, reason, end_date, end_hour_offset: int):
     data = {
@@ -130,7 +133,7 @@ def trigger_trigger_loa(user_id, reason, end_date, end_hour_offset: int):
         trigger_loa,
         'date',
         run_date=end_time,
-        args=[user_id, reason, job_id],
+        args=[user_id, reason, job_id, "loa"],
         id=job_id
     )
 
@@ -155,6 +158,7 @@ def seconds_from_now(date_str):
     seconds = int(delta.total_seconds())
 
     return seconds
+
 
 def hour_offset(input_str):
     try:
@@ -182,7 +186,6 @@ def get_remindme_duration(input_str):
         return value * 86400
     else:
         return "ValueError"
-
 
 
 @app.get("/")
@@ -566,7 +569,6 @@ def view_reminders(user_id: int = Query(...)):
     return {"reminders": reminders}
 
 
-
 @app.post("/reminders/add")
 def add_reminder(
         user_id: int = Body(...),
@@ -874,11 +876,23 @@ def view_all_loa(api_key: str = Query(...)):
 
     loas = []
 
-    for job_id, user_id, reason, trigger_time in rows:    
+    for job_id, user_id, reason, trigger_time in rows:
+        type_ = None
+        for job in scheduler.get_jobs():
+
+            if job.id == job_id:
+                if job.args == ("user_id", "reason", "end_date", "end_hour_offset"):
+                    type_ = "Future Start"
+                elif job.args == ("user_id", "reason", "job_id"):
+                    type_ = "Current LOA"
+                else:
+                    type_ = f"something else - {job.args}"
+
         loas.append({
             "job_id": job_id,
             "user_id": user_id,
             "reason": reason,
+            "type": type_,
             "trigger_time": str(trigger_time)
         })
 
@@ -886,7 +900,7 @@ def view_all_loa(api_key: str = Query(...)):
 
 
 @app.get("/delete-all-loa")
-def delete_all_training(api_key: str = Query(...)):
+def delete_all_loa(api_key: str = Query(...)):
     if api_key != "qwe1234":
         raise HTTPException(status_code=403, detail="Invalid API key")
 
@@ -898,7 +912,7 @@ def delete_all_training(api_key: str = Query(...)):
         conn.close()
 
         for job in scheduler.get_jobs():
-            if job.args == ("user_id", "reason", "end_date", "end_hour_offset") or job.args == ("user_id", "reason", "job_id"):
+            if job.args[3] == "loa":
                 scheduler.remove_job(job.id)
 
         return {"message": "All entries deleted successfully."}
@@ -912,10 +926,9 @@ def delete_all_training(api_key: str = Query(...)):
 
 
 @app.get("/loa")
-def view_reminders(user_id = Query(...)):
+def view_reminders(user_id=Query(...)):
     user_jobs = []
     for job in scheduler.get_jobs():
-        print(f"Thing - {job.args[0]}")
         if int(job.args[0]) == int(user_id):
             unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
             user_jobs.append({
@@ -956,15 +969,15 @@ def create_loa(
     elif end_hour_offset == "not good":
         return "end offset error"
 
-
     if start_seconds < 0:  # Immediate LOA
+        print("immediate", end_hour_offset, end_seconds)
         trigger_time = datetime.now() + timedelta(seconds=end_seconds, hours=end_hour_offset)
 
         scheduler.add_job(
             trigger_loa,
             'date',
             run_date=trigger_time,
-            args=[user_id, reason, job_id],
+            args=[user_id, reason, job_id, "loa"],
             id=str(job_id)
         )
 
@@ -982,12 +995,12 @@ def create_loa(
             "message": "LOA Created",
             "reason": reason,
             "end_date": int(trigger_time.timestamp()),
+            "end_time": scheduler.get_job(f"{job_id}").next_run_time,
             "user_id": user_id
         }
 
     start_time = datetime.now() + timedelta(seconds=start_seconds, hours=start_hour_offset)
     start_unix = int(start_time.timestamp())
-
 
     conn = sqlite3.connect(LOA_DB_FILE)
     cursor = conn.cursor()
@@ -1003,7 +1016,7 @@ def create_loa(
         trigger_trigger_loa,
         'date',
         run_date=start_time,
-        args=[user_id, reason, end_date, end_hour_offset],
+        args=[user_id, reason, end_date, "loa", end_hour_offset],
         id=str(job_id)
     )
     return {
@@ -1041,7 +1054,7 @@ def edit_loa(
         trigger_loa,
         'date',
         run_date=datetime.fromtimestamp(current_trigger_time),
-        args=[user_id, reason, job_id],
+        args=[user_id, reason, job_id, "loa"],
         id=job_id
     )
 
@@ -1115,11 +1128,12 @@ def setup_loa(api_key: str = Query(...)):
             data = json.load(f)
 
         for row in data.get("loas", []):
-            if len(row) == 4:
+            if len(row) == 5:
                 job_id, user_id, reason, trigger_time_str = row["job_id"], row["user_id"], row["reason"], row[
                     "trigger_time"]
                 trigger_time = datetime.fromtimestamp(int(trigger_time_str))
                 unix_ts = int(trigger_time.timestamp())
+
 
                 cursor.execute('''
                     INSERT INTO loas (job_id, user_id, reason, trigger_time)
@@ -1130,7 +1144,7 @@ def setup_loa(api_key: str = Query(...)):
                     trigger_loa,
                     'date',
                     run_date=trigger_time,
-                    args=[user_id, reason, job_id],
+                    args=[user_id, reason, job_id, "loa"],
                     id=job_id
                 )
 
@@ -1152,3 +1166,10 @@ def download_loas(api_key: str = Query(...)):
         media_type='application/octet-stream',
         filename=LOA_DB_FILE
     )
+
+@app.get("/loa/smth")
+def smth():
+    jobs = []
+    for job in scheduler.get_jobs():
+        jobs.append(job.next_run_time)
+    return jobs
