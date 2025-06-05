@@ -1176,5 +1176,5 @@ def smth():
 
 @app.get("/ping-api")
 def ping():
-    return "Pinged!"
+    return {"response": "Pinged!", "time": datetime.now().timestamp()}
 
