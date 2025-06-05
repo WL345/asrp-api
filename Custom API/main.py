@@ -1173,3 +1173,8 @@ def smth():
     for job in scheduler.get_jobs():
         jobs.append(job.next_run_time)
     return jobs
+
+@app.get("/ping-api")
+def ping():
+    return "Pinged!"
+
