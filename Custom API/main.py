@@ -932,10 +932,18 @@ def view_reminders(user_id=Query(...)):
     for job in scheduler.get_jobs():
         if int(job.args[0]) == int(user_id):
             unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
+            
+            try:
+                if job.args[4] is not None:
+                    type_ = "Future"
+            except Exception as e:
+                type_ = "Current"
+            
             user_jobs.append({
                 "job_id": job.id,
                 "trigger_time": f"{unix_ts}" if unix_ts else None,
-                "reason": job.args[1]
+                "reason": job.args[1],
+                "type": type_
             })
 
     if not user_jobs:
