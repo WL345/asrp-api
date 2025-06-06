@@ -91,7 +91,7 @@ def trigger_loa(user_id: int, created_date: int, reason: str, type):
     conn.close()
 
 
-def trigger_trigger_loa(user_id, reason, end_date, end_hour_offset: int):
+def trigger_trigger_loa(user_id, reason, end_date, type_, end_hour_offset: int):
     data = {
         "variables": [
             {
