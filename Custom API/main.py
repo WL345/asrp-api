@@ -44,7 +44,8 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
     response = requests.post("https://api.botghost.com/webhook/1377455238784614511/fxkf7u18waww51i3skyfph", json=data,
                              headers=headers)
 
-    print( f"Reminder triggered - userID: {user_id}, jobID: {job_id}, reminder: {reminder}\nStatus code: {response.status_code}")
+    print(
+        f"Reminder triggered - userID: {user_id}, jobID: {job_id}, reminder: {reminder}\nStatus code: {response.status_code}")
 
     conn = sqlite3.connect(REMINDER_DB_FILE)
     cursor = conn.cursor()
@@ -940,8 +941,8 @@ def view_reminders(user_id=Query(...)):
                         "trigger_time": f"{unix_ts}" if unix_ts else None,
                         "reason": job.args[1],
                         "type": "Future",
-                        "end_date": job.args[2]
-                        
+                        "end_date": int(datetime.now().timestamp()) + seconds_from_now(job.args[2])  # reutrns unix timestamp
+
                     })
 
             except Exception as e:
@@ -959,7 +960,6 @@ def view_reminders(user_id=Query(...)):
         raise HTTPException(status_code=404, detail=f"No stuff")
 
     return {"results": user_jobs}
-
 
 
 @app.post("/loa/add")
@@ -1046,7 +1046,7 @@ def create_loa(
 
 @app.post("/loa/edit")
 def edit_loa(
-        user_id = Body(...),
+        user_id=Body(...),
         reason: Optional[str] = Body(None),
         end_date: Optional[str] = Body(None)
 ):
@@ -1157,7 +1157,6 @@ def setup_loa(api_key: str = Query(...)):
                 "trigger_time"], row["type"]
             trigger_time = datetime.fromtimestamp(int(trigger_time_str))
             unix_ts = int(trigger_time.timestamp())
-
 
             cursor.execute('''
                 INSERT INTO loas (job_id, user_id, reason, trigger_time)
