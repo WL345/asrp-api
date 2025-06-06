@@ -941,7 +941,7 @@ def view_reminders(user_id=Query(...)):
                         "trigger_time": f"{unix_ts}" if unix_ts else None,
                         "reason": job.args[1],
                         "type": "Future",
-                        "end_date": int(datetime.now().timestamp()) + seconds_from_now(job.args[2])  # reutrns unix timestamp
+                        "end_date": (int(datetime.now().timestamp()) + seconds_from_now(job.args[2])) + (job.args[4] * 3600) # reutrns unix timestamp
 
                     })
 
