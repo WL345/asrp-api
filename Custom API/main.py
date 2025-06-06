@@ -91,7 +91,7 @@ def trigger_loa(user_id: int, created_date: int, reason: str, type):
     conn.close()
 
 
-def trigger_trigger_loa(user_id, reason, end_date, end_hour_offset: int):
+def trigger_trigger_loa(user_id, reason, end_date, type_, end_hour_offset: int):
     data = {
         "variables": [
             {
@@ -1163,7 +1163,14 @@ def setup_loa(api_key: str = Query(...)):
                         args=[user_id, reason, end_date, "loa", end_hour_offset],
                         id=str(job_id)
                     )
-
+                elif type_ == "Active LOA":
+                    scheduler.add_job(
+                        trigger_loa,
+                        'date',
+                        run_date=trigger_time,
+                        args=[user_id, reason, job_id, "loa"],
+                        id=str(job_id)
+                    )
         conn.commit()
         conn.close()
         return JSONResponse(
@@ -1194,4 +1201,5 @@ def smth():
 
 @app.get("/ping-api")
 def ping():
+    print("pinged")
     return {"response": "Pinged!", "time": int(datetime.now().timestamp())}
