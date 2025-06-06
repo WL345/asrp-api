@@ -91,7 +91,7 @@ def trigger_loa(user_id: int, created_date: int, reason: str, type):
     conn.close()
 
 
-def trigger_trigger_loa(user_id, reason, end_date, type_, end_hour_offset: int):
+def trigger_trigger_loa(user_id, reason, end_date, end_hour_offset: int):
     data = {
         "variables": [
             {
@@ -880,16 +880,25 @@ def view_all_loa(api_key: str = Query(...)):
         try:
             if scheduler.get_job(job_id).args[4] is not None:
                 type_ = "Future Start"
+                loas.append({
+                    "job_id": job_id,
+                    "user_id": user_id,
+                    "reason": reason,
+                    "type": type_,
+                    "end_date": scheduler.get_job(job_id).args[2],
+                    "end_hour_offset": scheduler.get_job(job_id).args[4],
+                    "trigger_time": str(trigger_time)
+                })
         except Exception as e:
-            type_ = "Active LOA"
+            type_ == "Active LOA"
 
-        loas.append({
-            "job_id": job_id,
-            "user_id": user_id,
-            "reason": reason,
-            "type": type_,
-            "trigger_time": str(trigger_time)
-        })
+            loas.append({
+                "job_id": job_id,
+                "user_id": user_id,
+                "reason": reason,
+                "type": type_,
+                "trigger_time": str(trigger_time)
+            })
 
     return {"loas": loas}
 
@@ -1134,8 +1143,8 @@ def setup_loa(api_key: str = Query(...)):
 
         for row in data.get("loas", []):
             if len(row) == 5:
-                job_id, user_id, reason, trigger_time_str = row["job_id"], row["user_id"], row["reason"], row[
-                    "trigger_time"]
+                job_id, user_id, reason, trigger_time_str, type_ = row["job_id"], row["user_id"], row["reason"], row[
+                    "trigger_time"], row["type"]
                 trigger_time = datetime.fromtimestamp(int(trigger_time_str))
                 unix_ts = int(trigger_time.timestamp())
 
@@ -1145,13 +1154,15 @@ def setup_loa(api_key: str = Query(...)):
                     VALUES (?, ?, ?, ?)
                 ''', (job_id, user_id, reason, unix_ts))
 
-                scheduler.add_job(
-                    trigger_loa,
-                    'date',
-                    run_date=trigger_time,
-                    args=[user_id, reason, job_id, "loa"],
-                    id=job_id
-                )
+                if type_ == "Future Start":
+                    end_date, end_hour_offset = row["end_date"], row["end_hour_offset"]
+                    scheduler.add_job(
+                        trigger_trigger_loa,
+                        'date',
+                        run_date=trigger_time,
+                        args=[user_id, reason, end_date, "loa", end_hour_offset],
+                        id=str(job_id)
+                    )
 
         conn.commit()
         conn.close()
@@ -1183,5 +1194,4 @@ def smth():
 
 @app.get("/ping-api")
 def ping():
-    print("pinged")
     return {"response": "Pinged!", "time": int(datetime.now().timestamp())}
