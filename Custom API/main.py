@@ -932,19 +932,26 @@ def view_reminders(user_id=Query(...)):
     for job in scheduler.get_jobs():
         if int(job.args[0]) == int(user_id):
             unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
-            
+
             try:
                 if job.args[4] is not None:
-                    type_ = "Future"
+                    user_jobs.append({
+                        "job_id": job.id,
+                        "trigger_time": f"{unix_ts}" if unix_ts else None,
+                        "reason": job.args[1],
+                        "type": "Future",
+                        "end_date": job.args[2]
+                        
+                    })
+
             except Exception as e:
-                type_ = "Current"
-            
-            user_jobs.append({
-                "job_id": job.id,
-                "trigger_time": f"{unix_ts}" if unix_ts else None,
-                "reason": job.args[1],
-                "type": type_
-            })
+
+                user_jobs.append({
+                    "job_id": job.id,
+                    "trigger_time": f"{unix_ts}" if unix_ts else None,
+                    "reason": job.args[1],
+                    "type": "Current"
+                })
 
     if not user_jobs:
         raise HTTPException(status_code=404, detail=f"No LOAs were found")
@@ -952,6 +959,7 @@ def view_reminders(user_id=Query(...)):
         raise HTTPException(status_code=404, detail=f"No stuff")
 
     return {"results": user_jobs}
+
 
 
 @app.post("/loa/add")
