@@ -44,8 +44,7 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
     response = requests.post("https://api.botghost.com/webhook/1377455238784614511/fxkf7u18waww51i3skyfph", json=data,
                              headers=headers)
 
-    print(
-        f"Reminder triggered - userID: {user_id}, jobID: {job_id}, reminder: {reminder}\nStatus code: {response.status_code}")
+    print( f"Reminder triggered - userID: {user_id}, jobID: {job_id}, reminder: {reminder}\nStatus code: {response.status_code}")
 
     conn = sqlite3.connect(REMINDER_DB_FILE)
     cursor = conn.cursor()
@@ -879,24 +878,21 @@ def view_all_loa(api_key: str = Query(...)):
     for job_id, user_id, reason, trigger_time in rows:
         try:
             if scheduler.get_job(job_id).args[4] is not None:
-                type_ = "Future Start"
                 loas.append({
                     "job_id": job_id,
                     "user_id": user_id,
                     "reason": reason,
-                    "type": type_,
+                    "type": "Future Start",
                     "end_date": scheduler.get_job(job_id).args[2],
                     "end_hour_offset": scheduler.get_job(job_id).args[4],
                     "trigger_time": str(trigger_time)
                 })
         except Exception as e:
-            type_ == "Active LOA"
-
             loas.append({
                 "job_id": job_id,
                 "user_id": user_id,
                 "reason": reason,
-                "type": type_,
+                "type": "Active LOA",
                 "trigger_time": str(trigger_time)
             })
 
@@ -974,7 +970,6 @@ def create_loa(
         return "end offset error"
 
     if start_seconds < 0:  # Immediate LOA
-        print("immediate", end_hour_offset, end_seconds)
         trigger_time = datetime.now() + timedelta(seconds=end_seconds, hours=end_hour_offset)
 
         scheduler.add_job(
@@ -1140,37 +1135,35 @@ def setup_loa(api_key: str = Query(...)):
     try:
         with open("saved_loas.txt", "r") as f:
             data = json.load(f)
-
         for row in data.get("loas", []):
-            if len(row) == 5:
-                job_id, user_id, reason, trigger_time_str, type_ = row["job_id"], row["user_id"], row["reason"], row[
-                    "trigger_time"], row["type"]
-                trigger_time = datetime.fromtimestamp(int(trigger_time_str))
-                unix_ts = int(trigger_time.timestamp())
+            job_id, user_id, reason, trigger_time_str, type_ = row["job_id"], row["user_id"], row["reason"], row[
+                "trigger_time"], row["type"]
+            trigger_time = datetime.fromtimestamp(int(trigger_time_str))
+            unix_ts = int(trigger_time.timestamp())
 
 
-                cursor.execute('''
-                    INSERT INTO loas (job_id, user_id, reason, trigger_time)
-                    VALUES (?, ?, ?, ?)
-                ''', (job_id, user_id, reason, unix_ts))
+            cursor.execute('''
+                INSERT INTO loas (job_id, user_id, reason, trigger_time)
+                VALUES (?, ?, ?, ?)
+            ''', (job_id, user_id, reason, unix_ts))
 
-                if type_ == "Future Start":
-                    end_date, end_hour_offset = row["end_date"], row["end_hour_offset"]
-                    scheduler.add_job(
-                        trigger_trigger_loa,
-                        'date',
-                        run_date=trigger_time,
-                        args=[user_id, reason, end_date, "loa", end_hour_offset],
-                        id=str(job_id)
-                    )
-                elif type_ == "Active LOA":
-                    scheduler.add_job(
-                        trigger_loa,
-                        'date',
-                        run_date=trigger_time,
-                        args=[user_id, reason, job_id, "loa"],
-                        id=str(job_id)
-                    )
+            if type_ == "Future Start":
+                end_date, end_hour_offset = row["end_date"], row["end_hour_offset"]
+                scheduler.add_job(
+                    trigger_trigger_loa,
+                    'date',
+                    run_date=trigger_time,
+                    args=[user_id, reason, end_date, "loa", end_hour_offset],
+                    id=str(job_id)
+                )
+            elif type_ == "Active LOA":
+                scheduler.add_job(
+                    trigger_loa,
+                    'date',
+                    run_date=trigger_time,
+                    args=[user_id, reason, job_id, "loa"],
+                    id=str(job_id)
+                )
         conn.commit()
         conn.close()
         return JSONResponse(
@@ -1201,5 +1194,4 @@ def smth():
 
 @app.get("/ping-api")
 def ping():
-    print("pinged")
     return {"response": "Pinged!", "time": int(datetime.now().timestamp())}
