@@ -881,7 +881,7 @@ def view_all_loa(api_key: str = Query(...)):
             if scheduler.get_job(job_id).args[4] is not None:
                 type_ = "Future Start"
         except Exception as e:
-            type_ == "Active LOA"
+            type_ = "Active LOA"
 
         loas.append({
             "job_id": job_id,
