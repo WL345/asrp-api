@@ -634,6 +634,7 @@ def edit_reminder(
     # Use the current values
     current_reminder = row[2]
     current_trigger_time = int(row[3])
+    created_time = scheduler.get_job(job_id).args[3]
 
     # Only update the fields you actually want to change
     if reminder is not None:
