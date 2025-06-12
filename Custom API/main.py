@@ -1103,7 +1103,9 @@ def edit_loa(
     return JSONResponse(
         content={
             "message": "LOA updated",
-            "end_date": current_end_date,
+            "old_end_date": seconds_from_now(current_end_date),
+            "new_end_date": seconds_from_now(end_date),
+            "old_reason": current_reason,
             "new_reason": reason
         }
     )
