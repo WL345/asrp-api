@@ -928,28 +928,30 @@ def delete_all_loa(api_key: str = Query(...)):
 
 
 @app.get("/loa")
-def view_reminders(user_id=Query(...)):
-    user_jobs = []
-    for job in scheduler.get_jobs():
-        if int(job.args[0]) == int(user_id):
-            unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
+def view_loa(user_id=Query(...), type_=Query(...)):
+    if type_ != "igs" or type_ != "ds":
+        return JSONResponse(content={"message": "Incorrect type_"}, status_code=422)
 
+    table = get_table_from_type(type_)
+    user_jobs = []
+
+    for job in scheduler.get_jobs():
+        if int(job.args[0]) == int(user_id) and job.args[3] == f"loa-{type_}":
+            unix_ts = int(job.next_run_time.timestamp()) if job.next_run_time else None
             try:
                 if job.args[4] is not None:
                     user_jobs.append({
                         "job_id": job.id,
-                        "trigger_time": f"{unix_ts}" if unix_ts else None,
+                        "trigger_time": unix_ts,
                         "reason": job.args[1],
                         "type": "Future",
-                        "end_date": (int(datetime.now().timestamp()) + seconds_from_now(job.args[2])) + (job.args[4] * 3600) # reutrns unix timestamp
-
+                        "end_date": (int(datetime.now().timestamp()) + seconds_from_now(job.args[2])) + (
+                                    job.args[4] * 3600)
                     })
-
-            except Exception as e:
-
+            except:
                 user_jobs.append({
                     "job_id": job.id,
-                    "trigger_time": f"{unix_ts}" if unix_ts else None,
+                    "trigger_time": unix_ts,
                     "reason": job.args[1],
                     "type": "Current"
                 })
@@ -957,8 +959,7 @@ def view_reminders(user_id=Query(...)):
     if not user_jobs:
         raise HTTPException(status_code=404, detail=f"No LOAs were found")
 
-    return {"results": user_jobs, "detail": "Success"}
-
+    return {"results": user_jobs}
 
 @app.post("/loa/add")
 def create_loa(
@@ -967,13 +968,18 @@ def create_loa(
         start_date=Body(...),
         end_date=Body(...),
         start_time: Optional[str] = Body(None),
-        end_time=Body(...)
+        end_time=Body(...),
+        type_=Body(...)
 ):
+    if type_ not in ["igs", "ds"]:
+        raise HTTPException(status_code=422, detail="Invalid type_")
+
     user_id = str(user_id)
     start_seconds = seconds_from_now(start_date)
     end_seconds = seconds_from_now(end_date)
     end_hour_offset = hour_offset(end_time)
     job_id = int(datetime.now().timestamp()) * 2
+    table = get_table_from_type(type_)
 
     if start_time is None:
         start_hour_offset = hour_offset("9am")
@@ -991,15 +997,15 @@ def create_loa(
             trigger_loa,
             'date',
             run_date=trigger_time,
-            args=[user_id, reason, job_id, "loa"],
+            args=[user_id, reason, job_id, f"loa-{type_}"   ],
             id=str(job_id)
         )
 
         conn = sqlite3.connect(LOA_DB_FILE)
         cursor = conn.cursor()
-        cursor.execute("DELETE FROM loas WHERE job_id = ?", (job_id,))
-        cursor.execute('''
-                    INSERT INTO loas (job_id, user_id, reason, trigger_time)
+        cursor.execute(f"DELETE FROM {table} WHERE job_id = ?", (job_id,))
+        cursor.execute(f'''
+                    INSERT INTO {table} (job_id, user_id, reason, trigger_time)
                     VALUES (?, ?, ?, ?)
                 ''', (job_id, user_id, reason, int(trigger_time.timestamp())))
         conn.commit()
@@ -1018,8 +1024,8 @@ def create_loa(
 
     conn = sqlite3.connect(LOA_DB_FILE)
     cursor = conn.cursor()
-    cursor.execute('''
-        INSERT INTO loas (job_id, user_id, reason, trigger_time)
+    cursor.execute(f'''
+        INSERT INTO {table} (job_id, user_id, reason, trigger_time)
         VALUES (?, ?, ?, ?)
     ''', (job_id, user_id, reason, start_unix))
     conn.commit()
@@ -1030,7 +1036,7 @@ def create_loa(
         trigger_trigger_loa,
         'date',
         run_date=start_time,
-        args=[user_id, reason, end_date, "loa", end_hour_offset],
+        args=[user_id, reason, end_date, f"loa-{type_}", end_hour_offset],
         id=str(job_id)
     )
     return {
@@ -1046,14 +1052,16 @@ def create_loa(
 def edit_loa(
         user_id=Body(...),
         reason: Optional[str] = Body(None),
-        end_date: Optional[str] = Body(None)
+        end_date: Optional[str] = Body(None),
+        type_=Body(...)
 ):
+    table = get_table_from_type(type_)
     user_id = str(user_id)
     conn = sqlite3.connect(LOA_DB_FILE)
     cursor = conn.cursor()
 
     # Fetch the LOA entry for this user (only one expected)
-    cursor.execute("SELECT * FROM loas WHERE user_id = ?", (user_id,))
+    cursor.execute(f"SELECT * FROM {table} WHERE user_id = ?", (user_id,))
     row = cursor.fetchone()
 
     if not row or row[1] != user_id:
@@ -1078,13 +1086,13 @@ def edit_loa(
         trigger_loa,
         'date',
         run_date=datetime.fromtimestamp(current_end_date),
-        args=[user_id, current_reason, job_id, "loa"],
+        args=[user_id, current_reason, job_id, f"loa-{type_}"],
         id=job_id
     )
 
     # Update the database with the new reason only
-    cursor.execute('''
-        UPDATE loas
+    cursor.execute(f'''
+        UPDATE {table}
         SET reason = ?, trigger_time = ?
         WHERE job_id = ? AND user_id = ?
     ''', (current_reason, current_end_date, job_id, user_id))
@@ -1102,14 +1110,15 @@ def edit_loa(
 
 
 @app.get("/loa/remove")
-def loa_remove(user_id: int = Query(...)):
+def loa_remove(user_id: int = Query(...), type_=Query(...)):
     try:
+        table = get_table_from_type(type_)
         user_id = str(user_id)
         conn = sqlite3.connect(LOA_DB_FILE)
         cursor = conn.cursor()
 
         # Fetch the only LOA for this user
-        cursor.execute("SELECT job_id FROM reminders WHERE user_id = ?", (user_id,))
+        cursor.execute(f"SELECT job_id FROM {table} WHERE user_id = ?", (user_id,))
         row = cursor.fetchone()
 
         if not row:
@@ -1120,7 +1129,7 @@ def loa_remove(user_id: int = Query(...)):
 
         # Remove from scheduler and DB
         scheduler.remove_job(job_id)
-        cursor.execute("DELETE FROM loas WHERE job_id = ?", (job_id,))
+        cursor.execute(f"DELETE FROM {table} WHERE job_id = ?", (job_id,))
         conn.commit()
         conn.close()
 
@@ -1138,7 +1147,15 @@ def setup_loa(api_key: str = Query(...)):
     conn = sqlite3.connect(LOA_DB_FILE)
     cursor = conn.cursor()
     cursor.execute('''
-        CREATE TABLE IF NOT EXISTS loas (
+        CREATE TABLE IF NOT EXISTS loas_igs (
+            job_id TEXT,
+            user_id TEXT,
+            reason TEXT,
+            trigger_time TEXT
+        )
+    ''')
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS loas_ds (
             job_id TEXT,
             user_id TEXT,
             reason TEXT,
@@ -1155,9 +1172,10 @@ def setup_loa(api_key: str = Query(...)):
                 "trigger_time"], row["type"]
             trigger_time = datetime.fromtimestamp(int(trigger_time_str))
             unix_ts = int(trigger_time.timestamp())
+            table = get_table_from_type(type_)
 
-            cursor.execute('''
-                INSERT INTO loas (job_id, user_id, reason, trigger_time)
+            cursor.execute(f'''
+                INSERT INTO {table} (job_id, user_id, reason, trigger_time)
                 VALUES (?, ?, ?, ?)
             ''', (job_id, user_id, reason, unix_ts))
 
@@ -1167,7 +1185,7 @@ def setup_loa(api_key: str = Query(...)):
                     trigger_trigger_loa,
                     'date',
                     run_date=trigger_time,
-                    args=[user_id, reason, end_date, "loa", end_hour_offset],
+                    args=[user_id, reason, end_date, f"loa-{type_}", end_hour_offset],
                     id=str(job_id)
                 )
             elif type_ == "Active LOA":
@@ -1175,7 +1193,7 @@ def setup_loa(api_key: str = Query(...)):
                     trigger_loa,
                     'date',
                     run_date=trigger_time,
-                    args=[user_id, reason, job_id, "loa"],
+                    args=[user_id, reason, job_id, f"loa-{type_}"],
                     id=str(job_id)
                 )
         conn.commit()
@@ -1197,19 +1215,3 @@ def download_loas(api_key: str = Query(...)):
         filename=LOA_DB_FILE
     )
 
-
-@app.get("/loa/jobs")
-def smth():
-    jobs = []
-    for job in scheduler.get_jobs():
-        if job.args[3] == "loa":
-            type_ = "LOA"
-        else:
-            type_ = "Reminder"
-        jobs.append([job.next_run_time, job.args[1], type_])
-    return jobs
-
-
-@app.get("/ping-api")
-def ping():
-    return {"response": "Pinged!", "time": int(datetime.now().timestamp())}
