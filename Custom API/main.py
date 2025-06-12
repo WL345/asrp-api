@@ -912,7 +912,7 @@ def view_all_loa(api_key: str = Query(...)):
             })
 
         
-        for job_id, user_id, reason, trigger_time in rows_ds:
+    for job_id, user_id, reason, trigger_time in rows_ds:
         try:
             if scheduler.get_job(job_id).args[4] is not None:
                 loas_ds_list.append({
