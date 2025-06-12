@@ -1107,7 +1107,7 @@ def edit_loa(
     current_end_date = int(row[3])
     current_reason = row[2]
 
-    if reason and end_date is None:
+    if reason is None and end_date is None:
         raise HTTPException(status_code=422, detail="Unable to detect edits")
 
     if reason is None:
