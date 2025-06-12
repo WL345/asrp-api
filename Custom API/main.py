@@ -877,19 +877,23 @@ def view_all_loa(api_key: str = Query(...)):
 
     conn = sqlite3.connect(LOA_DB_FILE)
     cursor = conn.cursor()
-    cursor.execute("SELECT job_id, user_id, reason, trigger_time FROM loas")
-    rows = cursor.fetchall()
+    cursor.execute("SELECT job_id, user_id, reason, trigger_time FROM loas_igs")
+    rows_igs = cursor.fetchall()
+    cursor.execute("SELECT job_id, user_id, reason, trigger_time FROM loas_ds")
+    rows_ds = cursor.fetchall()
     conn.close()
 
-    if not rows:
+    if not rows_igs or rows_ds:
         return JSONResponse(content={"message": "No entries found"}, status_code=404)
 
-    loas = []
-
-    for job_id, user_id, reason, trigger_time in rows:
+    loas_igs_list = []
+    loas_ds_list = []
+    
+    
+    for job_id, user_id, reason, trigger_time in rows_igs:
         try:
             if scheduler.get_job(job_id).args[4] is not None:
-                loas.append({
+                loas_igs_list.append({
                     "job_id": job_id,
                     "user_id": user_id,
                     "reason": reason,
@@ -899,7 +903,7 @@ def view_all_loa(api_key: str = Query(...)):
                     "trigger_time": str(trigger_time)
                 })
         except Exception as e:
-            loas.append({
+            loas_igs_list.append({
                 "job_id": job_id,
                 "user_id": user_id,
                 "reason": reason,
@@ -907,7 +911,29 @@ def view_all_loa(api_key: str = Query(...)):
                 "trigger_time": str(trigger_time)
             })
 
-    return {"loas": loas}
+        
+        for job_id, user_id, reason, trigger_time in rows_ds:
+        try:
+            if scheduler.get_job(job_id).args[4] is not None:
+                loas_ds_list.append({
+                    "job_id": job_id,
+                    "user_id": user_id,
+                    "reason": reason,
+                    "type": "Future Start",
+                    "end_date": scheduler.get_job(job_id).args[2],
+                    "end_hour_offset": scheduler.get_job(job_id).args[4],
+                    "trigger_time": str(trigger_time)
+                })
+        except Exception as e:
+            loas_ds_list.append({
+                "job_id": job_id,
+                "user_id": user_id,
+                "reason": reason,
+                "type": "Active LOA",
+                "trigger_time": str(trigger_time)
+            })
+
+    return JSONResponse(content={"igs_loas": loas_igs_list, "ds_loas": loas_ds_list})
 
 
 @app.get("/delete-all-loa")
