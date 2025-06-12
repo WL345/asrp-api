@@ -1217,3 +1217,6 @@ def download_loas(api_key: str = Query(...)):
         filename=LOA_DB_FILE
     )
 
+@app.get("/ping-api")
+def ping():
+    return {"response": "Pinged!", "time": int(datetime.now().timestamp())}
