@@ -188,6 +188,15 @@ def get_remindme_duration(input_str):
         return "ValueError"
 
 
+def get_table_from_type(type_):
+    if type_ == "igs":
+        return "loas_igs"
+    elif type_ == "ds":
+        return "loas_ds"
+    else:
+        raise HTTPException(status_code=422, detail="Invalid type_")
+
+
 @app.get("/")
 def default():
     return JSONResponse(content={"message": "Success!"})
