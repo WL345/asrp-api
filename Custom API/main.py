@@ -956,10 +956,8 @@ def view_reminders(user_id=Query(...)):
 
     if not user_jobs:
         raise HTTPException(status_code=404, detail=f"No LOAs were found")
-    if not scheduler.get_jobs():
-        raise HTTPException(status_code=404, detail=f"No stuff")
 
-    return {"results": user_jobs}
+    return {"results": user_jobs, "detail": "Success"}
 
 
 @app.post("/loa/add")
