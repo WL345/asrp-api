@@ -944,12 +944,13 @@ def delete_all_loa(api_key: str = Query(...)):
     try:
         conn = sqlite3.connect(LOA_DB_FILE)
         cursor = conn.cursor()
-        cursor.execute("DELETE FROM loas")
+        cursor.execute("DELETE FROM loas_igs")
+        cursor.execute("DELETE FROM loas_ds")
         conn.commit()
         conn.close()
 
         for job in scheduler.get_jobs():
-            if job.args[3] == "loa":
+            if "loa" in job.args[3]:
                 scheduler.remove_job(job.id)
 
         return {"message": "All entries deleted successfully."}
