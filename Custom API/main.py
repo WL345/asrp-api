@@ -1112,7 +1112,7 @@ def edit_loa(
         raise HTTPException(status_code=422, detail="Nothing to edit")
 
     args = job.args
-    new_args = args.copy()
+    new_args = list(args)
 
     if reason:
         current_reason = reason
