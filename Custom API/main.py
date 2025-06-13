@@ -888,8 +888,7 @@ def view_all_loa(api_key: str = Query(...)):
 
     loas_igs_list = []
     loas_ds_list = []
-    
-    
+
     for job_id, user_id, reason, trigger_time in rows_igs:
         try:
             if scheduler.get_job(job_id).args[4] is not None:
@@ -911,7 +910,6 @@ def view_all_loa(api_key: str = Query(...)):
                 "trigger_time": str(trigger_time)
             })
 
-        
     for job_id, user_id, reason, trigger_time in rows_ds:
         try:
             if scheduler.get_job(job_id).args[4] is not None:
@@ -982,7 +980,7 @@ def view_loa(user_id=Query(...), type_=Query(...)):
                         "reason": job.args[1],
                         "type": "Future",
                         "end_date": (int(datetime.now().timestamp()) + seconds_from_now(job.args[2])) + (
-                                    job.args[4] * 3600)
+                                job.args[4] * 3600)
                     })
             except:
                 user_jobs.append({
@@ -996,6 +994,7 @@ def view_loa(user_id=Query(...), type_=Query(...)):
         raise HTTPException(status_code=404, detail=f"No LOAs were found")
 
     return {"results": user_jobs}
+
 
 @app.post("/loa/add")
 def create_loa(
@@ -1033,7 +1032,7 @@ def create_loa(
             trigger_loa,
             'date',
             run_date=trigger_time,
-            args=[user_id, reason, job_id, f"loa-{type_}"   ],
+            args=[user_id, reason, job_id, f"loa-{type_}"],
             id=str(job_id)
         )
 
@@ -1086,17 +1085,18 @@ def create_loa(
 
 @app.post("/loa/edit")
 def edit_loa(
-        user_id=Body(...),
-        reason: Optional[str] = Body(None),
-        end_date: Optional[str] = Body(None),
-        type_=Body(...)
+    user_id=Body(...),
+    reason: Optional[str] = Body(None),
+    end_date: Optional[str] = Body(None),
+    start_date: Optional[str] = Body(None),
+    start_time: Optional[str] = Body(None),
+    type_=Body(...)
 ):
     table = get_table_from_type(type_)
     user_id = str(user_id)
+
     conn = sqlite3.connect(LOA_DB_FILE)
     cursor = conn.cursor()
-
-    # Fetch the LOA entry for this user (only one expected)
     cursor.execute(f"SELECT * FROM {table} WHERE user_id = ?", (user_id,))
     row = cursor.fetchone()
 
@@ -1105,46 +1105,90 @@ def edit_loa(
         return JSONResponse(content={"message": "LOA not found"}, status_code=404)
 
     job_id = row[0]
-    current_end_date = int(row[3])
     current_reason = row[2]
+    job = scheduler.get_job(str(job_id))
 
-    if reason is None and end_date is None:
-        raise HTTPException(status_code=422, detail="Unable to detect edits")
+    if not any([reason, end_date, start_date]):
+        raise HTTPException(status_code=422, detail="Nothing to edit")
 
-    if reason is None:
-        current_end_date = end_date
-    elif end_date is None:
+    args = job.args
+    new_args = args.copy()
+
+    if reason:
         current_reason = reason
+        new_args[1] = current_reason
 
-    # Update APScheduler job
-    scheduler.remove_job(job_id)
+    if end_date:
+        if len(args) == 5:  # future loa
+            new_args[2] = end_date
+        else:  # active loa
+            new_trigger = datetime.fromtimestamp(seconds_from_now(end_date)) + timedelta(hours=13)
+            scheduler.remove_job(str(job_id))
+            scheduler.add_job(
+                trigger_loa,
+                'date',
+                run_date=new_trigger,
+                args=[user_id, current_reason, job_id, f"loa-{type_}"],
+                id=str(job_id)
+            )
+            cursor.execute(f'''
+                UPDATE {table}
+                SET reason = ?, trigger_time = ?
+                WHERE job_id = ? AND user_id = ?
+            ''', (current_reason, int(new_trigger.timestamp()), job_id, user_id))
+            conn.commit()
+            conn.close()
+            return {"message": "LOA end_date updated (active LOA)"}
+
+    if start_date:
+        if len(args) != 5:
+            raise HTTPException(status_code=400, detail="Cannot edit start_date for active LOA")
+
+        start_hour_offset = hour_offset("9am")
+
+        start_seconds = seconds_from_now(start_date)
+        new_start_time = datetime.now() + timedelta(seconds=start_seconds, hours=start_hour_offset)
+        new_args = [user_id, current_reason, new_args[2], f"loa-{type_}", new_args[4]]
+
+        scheduler.remove_job(str(job_id))
+        scheduler.add_job(
+            trigger_trigger_loa,
+            'date',
+            run_date=new_start_time,
+            args=new_args,
+            id=str(job_id)
+        )
+
+        cursor.execute(f'''
+            UPDATE {table}
+            SET reason = ?, trigger_time = ?
+            WHERE job_id = ? AND user_id = ?
+        ''', (current_reason, int(new_start_time.timestamp()), job_id, user_id))
+
+        conn.commit()
+        conn.close()
+        return {"message": "LOA start_date updated (future LOA)"}
+
+    # Catch-all fallback for reason update only
+    scheduler.remove_job(str(job_id))
     scheduler.add_job(
-        trigger_loa,
+        job.func,
         'date',
-        run_date=datetime.fromtimestamp(current_end_date),
-        args=[user_id, current_reason, job_id, f"loa-{type_}"],
-        id=job_id
+        run_date=job.next_run_time,
+        args=new_args,
+        id=str(job_id)
     )
 
-    # Update the database with the new reason only
     cursor.execute(f'''
         UPDATE {table}
-        SET reason = ?, trigger_time = ?
+        SET reason = ?
         WHERE job_id = ? AND user_id = ?
-    ''', (current_reason, current_end_date, job_id, user_id))
+    ''', (current_reason, job_id, user_id))
 
     conn.commit()
     conn.close()
+    return {"message": "LOA reason updated"}
 
-    return JSONResponse(
-        content={
-            "message": "LOA updated",
-            "old_end_date": current_end_date,
-            "new_end_date": seconds_from_now(end_date),
-            "old_reason": current_reason,
-            "new_reason": reason
-        }
-    )
 
 
 @app.get("/loa/remove")
@@ -1252,6 +1296,7 @@ def download_loas(api_key: str = Query(...)):
         media_type='application/octet-stream',
         filename=LOA_DB_FILE
     )
+
 
 @app.get("/loa/jobs")
 def smth():
