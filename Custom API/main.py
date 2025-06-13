@@ -1252,6 +1252,18 @@ def download_loas(api_key: str = Query(...)):
         filename=LOA_DB_FILE
     )
 
+@app.get("/loa/jobs")
+def smth():
+    jobs = []
+    for job in scheduler.get_jobs():
+        if job.args[3] == "loa":
+            type_ = "LOA"
+        else:
+            type_ = "Reminder"
+        jobs.append([job.next_run_time, job.args[1], type_])
+    return jobs
+
+
 @app.get("/ping-api")
 def ping():
     return {"response": "Pinged!", "time": int(datetime.now().timestamp())}
