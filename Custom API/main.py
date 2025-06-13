@@ -1256,7 +1256,7 @@ def download_loas(api_key: str = Query(...)):
 def smth():
     jobs = []
     for job in scheduler.get_jobs():
-        if job.args[3] == "loa":
+        if "loa" in job.args[3]:
             type_ = "LOA"
         else:
             type_ = "Reminder"
