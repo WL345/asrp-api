@@ -964,7 +964,7 @@ def delete_all_loa(api_key: str = Query(...)):
 @app.get("/loa")
 def view_loa(user_id=Query(...), type_=Query(...)):
     if type_ != "igs" or type_ != "ds":
-        return JSONResponse(content={"message": "Incorrect type_"}, status_code=422)
+        return JSONResponse(content={"message": f"Incorrect type_ - {type_}"}, status_code=422)
 
     table = get_table_from_type(type_)
     user_jobs = []
