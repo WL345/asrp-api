@@ -1105,7 +1105,8 @@ def edit_loa(
         return JSONResponse(content={"message": "LOA not found"}, status_code=404)
 
     job_id = row[0]
-    current_reason = row[2]
+    old_reason = row[2]
+    old_start_unix = int(row[3])
     job = scheduler.get_job(str(job_id))
 
     if not any([reason, end_date, start_date]):
@@ -1114,42 +1115,58 @@ def edit_loa(
     args = job.args
     new_args = list(args)
 
+    result = {"message": "LOA updated"}
+    result["user_id"] = user_id
+    result["job_id"] = job_id
+
     if reason:
-        current_reason = reason
-        new_args[1] = current_reason
+        result["old_reason"] = old_reason
+        result["new_reason"] = reason
+        new_args[1] = reason
+    else:
+        reason = old_reason  # for later use in rescheduling
 
     if end_date:
-        if len(args) == 5:  # future loa
+        old_end_date = args[2] if len(args) == 5 else None
+        result["old_end_date"] = old_end_date
+        result["new_end_date"] = end_date
+
+        if len(args) == 5:
+            # It's a future LOA; update args only
             new_args[2] = end_date
-        else:  # active loa
+        else:
+            # It's an active LOA
             new_trigger = datetime.fromtimestamp(seconds_from_now(end_date)) + timedelta(hours=13)
             scheduler.remove_job(str(job_id))
             scheduler.add_job(
                 trigger_loa,
                 'date',
                 run_date=new_trigger,
-                args=[user_id, current_reason, job_id, f"loa-{type_}"],
+                args=[user_id, reason, job_id, f"loa-{type_}"],
                 id=str(job_id)
             )
             cursor.execute(f'''
                 UPDATE {table}
                 SET reason = ?, trigger_time = ?
                 WHERE job_id = ? AND user_id = ?
-            ''', (current_reason, int(new_trigger.timestamp()), job_id, user_id))
+            ''', (reason, int(new_trigger.timestamp()), job_id, user_id))
             conn.commit()
             conn.close()
-            return {"message": "LOA end_date updated (active LOA)"}
+            result["message"] = "LOA end_date updated (active LOA)"
+            return result
 
     if start_date:
         if len(args) != 5:
             raise HTTPException(status_code=400, detail="Cannot edit start_date for active LOA")
 
         start_hour_offset = hour_offset("9am")
-
         start_seconds = seconds_from_now(start_date)
         new_start_time = datetime.now() + timedelta(seconds=start_seconds, hours=start_hour_offset)
-        new_args = [user_id, current_reason, new_args[2], f"loa-{type_}", new_args[4]]
 
+        result["old_start_date"] = old_start_unix
+        result["new_start_date"] = int(new_start_time.timestamp())
+
+        new_args = [user_id, reason, new_args[2], f"loa-{type_}", new_args[4]]
         scheduler.remove_job(str(job_id))
         scheduler.add_job(
             trigger_trigger_loa,
@@ -1158,18 +1175,17 @@ def edit_loa(
             args=new_args,
             id=str(job_id)
         )
-
         cursor.execute(f'''
             UPDATE {table}
             SET reason = ?, trigger_time = ?
             WHERE job_id = ? AND user_id = ?
-        ''', (current_reason, int(new_start_time.timestamp()), job_id, user_id))
-
+        ''', (reason, int(new_start_time.timestamp()), job_id, user_id))
         conn.commit()
         conn.close()
-        return {"message": "LOA start_date updated (future LOA)"}
+        result["message"] = "LOA start_date updated (future LOA)"
+        return result
 
-    # Catch-all fallback for reason update only
+    # Fallback for only reason update
     scheduler.remove_job(str(job_id))
     scheduler.add_job(
         job.func,
@@ -1183,11 +1199,16 @@ def edit_loa(
         UPDATE {table}
         SET reason = ?
         WHERE job_id = ? AND user_id = ?
-    ''', (current_reason, job_id, user_id))
+    ''', (reason, job_id, user_id))
 
     conn.commit()
     conn.close()
-    return {"message": "LOA reason updated"}
+
+    if "old_reason" in result:
+        return result
+    else:
+        return {"message": "No changes were made"}
+
 
 
 
