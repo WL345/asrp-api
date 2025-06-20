@@ -993,7 +993,7 @@ def view_loa(user_id=Query(...), type_=Query(...)):
     if not user_jobs:
         raise HTTPException(status_code=404, detail=f"No LOAs were found")
 
-    return {"results": user_jobs}
+    return {"results": user_jobs, "detail": "Success"}
 
 
 @app.post("/loa/add")
