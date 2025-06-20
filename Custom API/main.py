@@ -20,19 +20,19 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
     data = {
         "variables": [
             {
+                "name": "dm_user_id",
+                "variable": "{dm_user_id}",
+                "value": str(user_id)
+            },
+            {
                 "name": "reminder",
                 "variable": "{reminder}",
                 "value": reminder
             },
             {
                 "name": "created_time",
-                "variable": "{created_time}",
+                "variable": "{time_variable}",
                 "value": created_time
-            },
-            {
-                "name": "dm_user_id",
-                "variable": "{dm_user_id}",
-                "value": str(user_id)
             }
         ]
     }
@@ -41,7 +41,7 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
         "Content-Type": "application/json"
     }
 
-    response = requests.post("https://api.botghost.com/webhook/1377455238784614511/fxkf7u18waww51i3skyfph", json=data,
+    response = requests.post("https://api.botghost.com/webhook/1291560611368534160/vgjok1r8jpfr51kcoj16dg", json=data,
                              headers=headers)
 
     print(
