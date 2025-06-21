@@ -37,7 +37,7 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
         ]
     }
     headers = {
-        "Authorization": "09e63b05a2d408ea94cf8797940ff95f2e9efd5cab5e16d7e98abdf3132d0243",
+        "Authorization": "c3d9a4716397a94c5938a07fc70a5d8726e5bd4e956b5c1623430f3b4479d8f9",
         "Content-Type": "application/json"
     }
 
