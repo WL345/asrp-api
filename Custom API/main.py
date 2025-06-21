@@ -1260,7 +1260,7 @@ def start_loa(user_id=Query(...), type_=Query(...)):
 
         # Remove from scheduler & re-add
         job = scheduler.get_job(job_id)
-        trigger_time = job.next_run_time
+        trigger_time = datetime.now() + timedelta(seconds=seconds_from_now(job.args[2]), hours=job.args[4])
         reason = job.args[1]
         scheduler.remove_job(job_id)
 
