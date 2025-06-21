@@ -1203,10 +1203,7 @@ def edit_loa(
     conn.commit()
     conn.close()
 
-    if "old_reason" in result:
-        return result
-    else:
-        return {"message": "No changes were made"}
+    return result
 
 
 @app.get("/loa/remove")
