@@ -37,11 +37,11 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
         ]
     }
     headers = {
-        "Authorization": "c3d9a4716397a94c5938a07fc70a5d8726e5bd4e956b5c1623430f3b4479d8f9",
+        "Authorization": "e28cd74cc034aa7054cc2cc0cc094b858e9edb5c2a80a8b1114b8315fe332389",
         "Content-Type": "application/json"
     }
 
-    response = requests.post("https://api.botghost.com/webhook/1291560611368534160/vgjok1r8jpfr51kcoj16dg", json=data,
+    response = requests.post("https://api.botghost.com/webhook/1366488374847868948/t746po88g28gwoy8nvefi6", json=data,
                              headers=headers)
 
     print(
