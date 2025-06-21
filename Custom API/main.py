@@ -1128,19 +1128,12 @@ def edit_loa(
         reason = old_reason  # for later use in rescheduling
 
     if end_date:
+        result["old_end_date"] = args[2]
+        result["new_end_date"] = end_date
+        
         if len(args) == 5:
-            # Future
-            old_end_date = args[2]
             new_args[2] = end_date
-            result["old_end_date"] = old_end_date
-            result["new_end_date"] = end_date
         else:
-            # Active
-            old_end_date = datetime.fromtimestamp(args[2]).strftime("%m/%d/%Y")
-            result["old_end_date"] = old_end_date
-            result["new_end_date"] = end_date
-            
-
             new_trigger = datetime.fromtimestamp(seconds_from_now(end_date)) + timedelta(hours=13)
             scheduler.remove_job(str(job_id))
             scheduler.add_job(
