@@ -1134,7 +1134,7 @@ def edit_loa(
             result["old_end_date"] = args[2]
             new_args[2] = end_date
         else:  # Active
-            result["old_end_date"] = datetime.fromtimestamp(job.next_run_time).strftime("%m/%d/%Y")
+            result["old_end_date"] = datetime.fromtimestamp(job.next_run_time.timestamp).strftime("%m/%d/%Y")
             new_trigger = datetime.fromtimestamp(seconds_from_now(end_date)) + timedelta(hours=13)
             scheduler.remove_job(str(job_id))
             scheduler.add_job(
