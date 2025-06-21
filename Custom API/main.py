@@ -628,9 +628,6 @@ def edit_reminder(
 ):
     if reminder is None and timestamp is None:
         return JSONResponse(content={"message": "Unable to detect edits"}, status_code=422)
-
-    if timestamp:
-
     job_id = str(job_id)
 
     # Fetch the current reminder details
