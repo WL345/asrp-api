@@ -652,13 +652,10 @@ def edit_reminder(
     if timestamp is not None:
         delay_seconds = get_remindme_duration(timestamp)
         
-        if delay_seconds == "ValueError":
+        if delay_seconds == "ValueError" or delay_seconds > 315360000:
             conn.close()
             return JSONResponse(content={"message": "Unable to parse duration"}, status_code=422)
 
-        if delay_seconds > 315360000:
-            conn.close()
-            return JSONResponse(content={"message": "Date too far in the future"}, status_code=400)
 
         current_trigger_time = int((datetime.now() + timedelta(seconds=delay_seconds)).timestamp())
 
