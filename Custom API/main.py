@@ -651,11 +651,10 @@ def edit_reminder(
 
     if timestamp is not None:
         delay_seconds = get_remindme_duration(timestamp)
-        
+
         if delay_seconds == "ValueError" or delay_seconds > 315360000:
             conn.close()
             return JSONResponse(content={"message": "Unable to parse duration"}, status_code=422)
-
 
         current_trigger_time = int((datetime.now() + timedelta(seconds=delay_seconds)).timestamp())
 
@@ -1087,12 +1086,12 @@ def create_loa(
 
 @app.post("/loa/edit")
 def edit_loa(
-    user_id=Body(...),
-    reason: Optional[str] = Body(None),
-    end_date: Optional[str] = Body(None),
-    start_date: Optional[str] = Body(None),
-    start_time: Optional[str] = Body(None),
-    type_=Body(...)
+        user_id=Body(...),
+        reason: Optional[str] = Body(None),
+        end_date: Optional[str] = Body(None),
+        start_date: Optional[str] = Body(None),
+        start_time: Optional[str] = Body(None),
+        type_=Body(...)
 ):
     table = get_table_from_type(type_)
     user_id = str(user_id)
@@ -1129,19 +1128,19 @@ def edit_loa(
         reason = old_reason  # for later use in rescheduling
 
     if end_date:
-        if len(args) == 5:  # Future LOA
-            old_end_date = args[2]
-        else:  # Active LOA
-            old_end_date = datetime.fromtimestamp(args[2]).strftime("%m/%d/%Y")
-
-        result["old_end_date"] = old_end_date
-        result["new_end_date"] = end_date
-
         if len(args) == 5:
-            # It's a future LOA; update args only
+            # Future
+            old_end_date = args[2]
             new_args[2] = end_date
+            result["old_end_date"] = old_end_date
+            result["new_end_date"] = end_date
         else:
-            # It's an active LOA
+            # Active
+            old_end_date = datetime.fromtimestamp(args[2]).strftime("%m/%d/%Y")
+            result["old_end_date"] = old_end_date
+            result["new_end_date"] = end_date
+            
+
             new_trigger = datetime.fromtimestamp(seconds_from_now(end_date)) + timedelta(hours=13)
             scheduler.remove_job(str(job_id))
             scheduler.add_job(
@@ -1214,8 +1213,6 @@ def edit_loa(
         return result
     else:
         return {"message": "No changes were made"}
-
-
 
 
 @app.get("/loa/remove")
