@@ -1129,7 +1129,11 @@ def edit_loa(
         reason = old_reason  # for later use in rescheduling
 
     if end_date:
-        old_end_date = args[2] if len(args) == 5 else None
+        if len(args) == 5:  # Future LOA
+            old_end_date = args[2]
+        else:  # Active LOA
+            old_end_date = datetime.fromtimestamp(args[2]).strftime("%m/%d/%Y")
+
         result["old_end_date"] = old_end_date
         result["new_end_date"] = end_date
 
