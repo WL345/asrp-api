@@ -663,7 +663,7 @@ def edit_reminder(
         trigger_reminder,
         'date',
         run_date=datetime.fromtimestamp(current_trigger_time),
-        args=[user_id, current_reminder, job_id],
+        args=[user_id, current_reminder, job_id, created_time],
         id=job_id
     )
 
