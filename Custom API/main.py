@@ -1134,7 +1134,7 @@ def edit_loa(
             result["old_end_date"] = args[2]
             new_args[2] = end_date
         else:  # Active
-            result["old_end_date"] = datetime.fromtimestamp(int(job.next_run_time.timestamp())).strftime("%m/%d/%Y")
+            result["old_end_date"] = datetime.fromtimestamp(job.next_run_time.timestamp).strftime("%m/%d/%Y")
             new_trigger = datetime.fromtimestamp(seconds_from_now(end_date)) + timedelta(hours=13)
             scheduler.remove_job(str(job_id))
             scheduler.add_job(
@@ -1234,6 +1234,48 @@ def loa_remove(user_id: int = Query(...), type_=Query(...)):
         conn.close()
 
         return {"message": "LOA deleted"}
+
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@app.get("/loa/start-now")
+def start_loa(user_id=Query(...), type_=Query(...)):
+    try:
+
+        table = get_table_from_type(type_)
+        user_id = str(user_id)
+        conn = sqlite3.connect(LOA_DB_FILE)
+        cursor = conn.cursor()
+
+        # Fetch the only LOA for this user
+        cursor.execute(f"SELECT job_id FROM {table} WHERE user_id = ?", (user_id,))
+        row = cursor.fetchone()
+
+        if not row:
+            conn.close()
+            raise HTTPException(status_code=404, detail="LOA not found")
+
+        job_id = row[0]
+
+        # Remove from scheduler & re-add
+        job = scheduler.get_job(job_id)
+        trigger_time = job.next_run_time
+        reason = job.args[1]
+        scheduler.remove_job(job_id)
+
+        scheduler.add_job(
+            trigger_loa,
+            'date',
+            run_date=trigger_time,
+            args=[user_id, reason, job_id, f"loa-{type_}"],
+            id=str(job_id)
+        )
+
+        conn.commit()
+        conn.close()
+
+        return {"message": "LOA started"}
 
     except Exception as e:
         raise HTTPException(status_code=404, detail=str(e))
