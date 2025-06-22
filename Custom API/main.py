@@ -606,7 +606,7 @@ def add_reminder(
     cursor.execute('''
             INSERT INTO reminders (job_id, user_id, reminder, trigger_time)
             VALUES (?, ?, ?, ?)
-        ''', (job_id, user_id, reminder, unix_ts))
+        ''', (job_id, user_id, reminder, int(datetime.now().timestamp())))
 
     conn.commit()
     conn.close()
