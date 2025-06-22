@@ -590,7 +590,7 @@ def add_reminder(
 
     trigger_time = datetime.now() + timedelta(seconds=delay_seconds)
     unix_ts = int(trigger_time.timestamp())
-    created_time = unix_ts
+    created_time = int(datetime.now().timestamp())
     job_id = f"{unix_ts * 2}"
 
     scheduler.add_job(
@@ -606,7 +606,7 @@ def add_reminder(
     cursor.execute('''
             INSERT INTO reminders (job_id, user_id, reminder, trigger_time)
             VALUES (?, ?, ?, ?)
-        ''', (job_id, user_id, reminder, int(datetime.now().timestamp())))
+        ''', (job_id, user_id, reminder, unix_ts))
 
     conn.commit()
     conn.close()
