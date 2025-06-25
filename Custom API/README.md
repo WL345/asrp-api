@@ -17,8 +17,8 @@ If you're here, I bet you want to see what I've done.
 Well you're in the right place, but for some more context on these files, go to my website!
 
 <p align="center">
-  <a href="whitelisted.dev" target="_blank">
-    <img src="https://lh5.googleusercontent.com/Yr48bN29t5pKObGVlo4nmRFcrff0hUmCFO4_AI_7WCU36TPIUeqCzfSmRxw9MifjTyOqbLyT2EajkHYVE4EITVvbmnOICqZTjE9CYJrCFQFnYPH8COJiuq0CZYfeVmGPBHWGvkyP4gw=w16383" alt="My Portfolio">
+  <a href="https://whitelisted.dev" target="_blank">
+    <img src="https://img.shields.io/badge/My%20Portfolio-%23242424?style=for-the-badge&logo=devbox&logoColor=%2315c08e">
   </a>
 </p>
 
@@ -26,3 +26,5 @@ Well you're in the right place, but for some more context on these files, go to 
 <p align="center">
   <sub>Cya 👋</sub>
 </p>
+
+
