@@ -1,17 +1,17 @@
-<h1 align="center">Hey there, I'm WL 👋</h1>
+<h1 align="center">Hey, I'm WL</h1>
 
 <p align="center">
-  <strong>Student • Developer • Curious Mind</strong>
+  <strong>Student • Developer</strong>
 </p>
 
 <p align="center">
-  I'm a high school student diving deep into computer science and development.
-  I build tools, bots, and all sorts of things that keep me learning.
+  I'm a high school student diving into the world of computer science and development.
+  I build tools, bots, and many other things that help me learn.
 </p>
 
 ---
 
-## 🚀 Check out my work
+## My Work
 
 If you're here, I bet you want to see what I've done. 
 Well you're in the right place, but for some more context on these files, go to my website!
@@ -24,5 +24,5 @@ Well you're in the right place, but for some more context on these files, go to 
 
 
 <p align="center">
-  <sub>Thanks for stopping by!</sub>
+  <sub>Cya 👋</sub>
 </p>
