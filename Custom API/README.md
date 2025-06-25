@@ -13,8 +13,7 @@
 
 ## My Work
 
-If you're here, I bet you want to see what I've done. 
-Well you're in the right place, but for some more context on these files, go to my website!
+If you're here, I bet you want to see what I've done.\nWell you're partly in the right place, but for some more context, go to my website!
 
 <p align="center">
   <a href="https://whitelisted.dev" target="_blank">
