@@ -13,8 +13,8 @@
 
 ## 🚀 Check out my work
 
-If you're here, you're probably curious about what I do.  
-The best place to explore everything I’ve made is right here:
+If you're here, I bet you want to see what I've done. 
+Well you're in the right place, but for some more context on these files, go to my website!
 
 <p align="center">
   <a href="https://your-website.com" target="_blank">
@@ -22,15 +22,6 @@ The best place to explore everything I’ve made is right here:
   </a>
 </p>
 
----
-
-## 🧠 Currently Learning
-
-- Python (Advanced Usage)
-- FastAPI, Discord Bots
-- Systems Design, Automation
-
----
 
 <p align="center">
   <sub>Thanks for stopping by!</sub>
