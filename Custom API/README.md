@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  I'm a high school student diving into the world of computer science and development.
-  I build tools, bots, and many other things that help me learn.
+  I'm a high school student going into the world of computer science.
+  I've built tools, bots, and many other things that have helped me learn.
 </p>
 
 ---
