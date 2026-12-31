@@ -13,7 +13,7 @@ REMINDER_DB_FILE = "reminders.db"
 LOA_DB_FILE = "loa.db"
 IA_DATA_FILE = "ia_data.db"
 TRAINING_DATA_FILE = "training_data.db"
-CORRECT_API_KEY = "SecurePassword"
+CORRECT_API_KEY = "..."
 
 
 def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int):
@@ -37,11 +37,11 @@ def trigger_reminder(user_id: int, reminder: str, job_id: str, created_time: int
         ]
     }
     headers = {
-        "Authorization": "e28cd74cc034aa7054cc2cc0cc094b858e9edb5c2a80a8b1114b8315fe332389",
+        "Authorization": "...",
         "Content-Type": "application/json"
     }
 
-    response = requests.post("https://api.botghost.com/webhook/1366488374847868948/t746po88g28gwoy8nvefi6", json=data,
+    response = requests.post("...", json=data,
                              headers=headers)
 
     print(
@@ -75,11 +75,11 @@ def trigger_loa(user_id: int, created_date: int, reason: str, type):
         ]
     }
     headers = {
-        "Authorization": "09e63b05a2d408ea94cf8797940ff95f2e9efd5cab5e16d7e98abdf3132d0243",
+        "Authorization": "...",
         "Content-Type": "application/json"
     }
 
-    response = requests.post("https://api.botghost.com/webhook/1377455238784614511/fxkf7u18waww51i3skyfph", json=data,
+    response = requests.post("", json=data,
                              headers=headers)
 
     print(f"LOA Ended - userID: {user_id}, creation date: {created_date}\nStatus code: {response.status_code}")
@@ -117,11 +117,11 @@ def trigger_trigger_loa(user_id, reason, end_date, type_, end_hour_offset: int):
         ]
     }
     headers = {
-        "Authorization": "09e63b05a2d408ea94cf8797940ff95f2e9efd5cab5e16d7e98abdf3132d0243",
+        "Authorization": "...",
         "Content-Type": "application/json"
     }
 
-    response = requests.post("https://api.botghost.com/webhook/1377455238784614511/z10z7dlssmmssa4hqfhszs", json=data,
+    response = requests.post("", json=data,
                              headers=headers)
 
     delay_seconds = seconds_from_now(end_date)
@@ -790,7 +790,7 @@ def view_all_ia(api_key: str = Query(...)):
 
 @app.get("/delete-all-ia")
 def delete_all_ia(api_key: str = Query(...)):
-    if api_key != "qwe1234":
+    if api_key != CORRECT_API_KEY"
         raise HTTPException(status_code=403, detail="Invalid API key")
 
     try:
